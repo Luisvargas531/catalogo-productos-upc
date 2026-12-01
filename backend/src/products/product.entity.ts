@@ -19,7 +19,8 @@ export class Product {
     type: 'bigint',
     transformer: {
       to: (value: string) => value,
-      from: (value: string | null) => (value == null ? value : formatUpc(value)),
+      from: (value: string | null) =>
+        value == null ? value : formatUpc(value),
     },
   })
   upcCode: string;
