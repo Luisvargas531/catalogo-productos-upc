@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+next-env.d.ts
+# Los archivos .env SÍ se versionan por requisito del PDF §10 (solo valores locales de evaluación, ver DT-17)
