@@ -8,12 +8,12 @@ import { Spinner, buttonStyles } from "@/components/ui";
 
 /** Navegación protegida: sin sesión se redirige al login. */
 export default function ProductsLayout({ children }: { children: React.ReactNode }) {
-  const { session, ready, logout } = useAuth();
+  const { session, ready, logout, loginPath } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (ready && !session) router.replace("/login");
-  }, [ready, session, router]);
+    if (ready && !session) router.replace(loginPath);
+  }, [ready, session, router, loginPath]);
 
   if (!ready || !session) {
     return (

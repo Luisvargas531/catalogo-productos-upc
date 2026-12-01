@@ -12,6 +12,8 @@ interface AuthContextValue {
   ready: boolean;
   login: (username: string, password: string) => Promise<void>;
   logout: (reason?: "expired") => void;
+  /** Ruta de login a la que debe ir quien detecte que no hay sesión (conserva el aviso de expiración). */
+  loginPath: string;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -20,6 +22,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  const [loginPath, setLoginPath] = useState("/login");
 
   useEffect(() => {
     setSession(loadSession());
@@ -29,8 +32,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(
     (reason?: "expired") => {
       clearToken(); // HU-03 #6: el token se descarta.
+      const path = reason === "expired" ? "/login?expired=1" : "/login";
+      setLoginPath(path);
       setSession(null);
-      router.replace(reason === "expired" ? "/login?expired=1" : "/login");
+      router.replace(path);
     },
     [router],
   );
@@ -46,10 +51,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const next = sessionFromToken(accessToken);
     if (!next) throw new Error("La API devolvió un token no reconocido");
     saveToken(accessToken);
+    setLoginPath("/login");
     setSession(next);
   }, []);
 
-  const value = useMemo(() => ({ session, ready, login, logout }), [session, ready, login, logout]);
+  const value = useMemo(
+    () => ({ session, ready, login, logout, loginPath }),
+    [session, ready, login, logout, loginPath],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
