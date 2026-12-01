@@ -71,7 +71,10 @@ export class JwtAuthGuard implements CanActivate {
     const [scheme, value] = (request.headers.authorization ?? '').split(' ');
     if (scheme === 'Bearer' && value) return value;
 
-    if (BODY_TOKEN_METHODS.has(request.method) && typeof bodyToken === 'string') {
+    if (
+      BODY_TOKEN_METHODS.has(request.method) &&
+      typeof bodyToken === 'string'
+    ) {
       return bodyToken || undefined;
     }
     return undefined;

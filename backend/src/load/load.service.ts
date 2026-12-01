@@ -72,7 +72,12 @@ export class LoadService {
       const previous = await this.previousLoadedLines(em);
       const firstLineByUpc = new Map<string, number>();
       const rawByLine = new Map<number, string>();
-      const run = { inserted: 0, alreadyPresent: 0, duplicates: 0, rejected: 0 };
+      const run = {
+        inserted: 0,
+        alreadyPresent: 0,
+        duplicates: 0,
+        rejected: 0,
+      };
       const notLoaded: RowOutcome[] = [];
 
       for (const { record, raw, info } of rows) {
@@ -111,7 +116,7 @@ export class LoadService {
               [row.subCategoryCode, row.categoryCode],
             );
             // ON CONFLICT DO NOTHING: una recarga no sobrescribe ediciones hechas desde la app.
-            const inserted = (await em.query(
+            const inserted = await em.query<Array<{ id: number }>>(
               `INSERT INTO products (upc_code, upc_description, category_code, subcategory_code,
                                      date_added, updated_date, added_by, modified_by, source_id)
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -128,17 +133,17 @@ export class LoadService {
                 row.modifiedBy,
                 row.sourceId,
               ],
-            )) as Array<{ id: number }>;
+            );
 
             status = 'LOADED';
             if (inserted.length > 0) {
               productId = inserted[0].id;
               run.inserted++;
             } else {
-              const existing = (await em.query(
+              const existing = await em.query<Array<{ id: number }>>(
                 `SELECT id FROM products WHERE upc_code = $1`,
                 [row.upcCode],
-              )) as Array<{ id: number }>;
+              );
               productId = existing[0].id;
               run.alreadyPresent++;
               if (previous.get(lineNumber) !== productId) {
@@ -176,10 +181,12 @@ export class LoadService {
   private async previousLoadedLines(
     em: EntityManager,
   ): Promise<Map<number, number>> {
-    const rows = (await em.query(
+    const rows = await em.query<
+      Array<{ line_number: number; product_id: number }>
+    >(
       `SELECT line_number, product_id FROM product_import_rows
         WHERE status = 'LOADED' AND product_id IS NOT NULL`,
-    )) as Array<{ line_number: number; product_id: number }>;
+    );
     return new Map(rows.map((r) => [r.line_number, r.product_id]));
   }
 
@@ -196,14 +203,12 @@ export class LoadService {
   }
 
   private async totals(em: EntityManager): Promise<LoadSummary['totals']> {
-    const [row] = (await em.query(`
+    const [row] = await em.query<Array<LoadSummary['totals']>>(`
       SELECT (SELECT count(*) FROM categories)::int          AS categories,
              (SELECT count(*) FROM subcategories)::int       AS "subCategories",
              (SELECT count(*) FROM products)::int            AS products,
              (SELECT count(*) FROM product_import_rows)::int AS "importRows",
-             (SELECT count(*) FROM users)::int               AS users`)) as Array<
-      LoadSummary['totals']
-    >;
+             (SELECT count(*) FROM users)::int               AS users`);
     return row;
   }
 }

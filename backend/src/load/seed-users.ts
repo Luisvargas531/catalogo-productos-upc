@@ -10,7 +10,11 @@ export const SEED_USERS: ReadonlyArray<{
   role: Role;
 }> = [
   { username: 'admin@prueba.local', password: 'Admin123!', role: 'admin' },
-  { username: 'manager@prueba.local', password: 'Manager123!', role: 'manager' },
+  {
+    username: 'manager@prueba.local',
+    password: 'Manager123!',
+    role: 'manager',
+  },
 ];
 
 export const BCRYPT_ROUNDS = 10;

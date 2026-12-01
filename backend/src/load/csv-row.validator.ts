@@ -25,8 +25,7 @@ export interface ValidProductRow {
 }
 
 export type RowValidation =
-  | { ok: true; value: ValidProductRow }
-  | { ok: false; reason: string };
+  { ok: true; value: ValidProductRow } | { ok: false; reason: string };
 
 const CATEGORY_REGEX = /^[A-Z0-9]+$/;
 const SUBCATEGORY_REGEX = /^([A-Z0-9]+)-[A-Z0-9]+$/;
@@ -65,7 +64,9 @@ export function validateCsvRow(fields: string[]): RowValidation {
 
   if (!rawUpc) errors.push('UpcCode es obligatorio');
   else if (!UPC_REGEX.test(rawUpc))
-    errors.push(`UpcCode '${rawUpc}' inválido: debe tener 12 dígitos numéricos`);
+    errors.push(
+      `UpcCode '${rawUpc}' inválido: debe tener 12 dígitos numéricos`,
+    );
 
   const categoryCode = rawCategory.toUpperCase();
   const subCategoryCode = rawSubCategory.toUpperCase();
