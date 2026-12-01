@@ -171,7 +171,7 @@ Ejemplos de todos los casos (401, 403, 404, 409, …): [ia/evidencias/03-pruebas
 | Cobertura | `cd backend && npm run test:cov` | — | ~41 % de líneas (solo unitarias) |
 | Integración API + BD | `cd backend && npm run test:e2e` | BD migrada | 12/12 |
 | Navegador (Playwright) | `cd frontend && npm run test:e2e` | API, Front y BD en ejecución; Microsoft Edge instalado (`PW_CHANNEL=chrome` para Chrome) | 7/7 |
-| Pruebas HTTP con curl | `bash ia/evidencias/api-smoke.sh` | API en ejecución, bash | 45 escenarios |
+| Pruebas HTTP con curl | `bash ia/evidencias/api-smoke.sh` | API en ejecución, bash | 44 escenarios |
 | Compilación | `npm run build` (en `backend/` y en `frontend/`) | — | OK |
 | Lint | `npm run lint` (en `backend/` y en `frontend/`) | — | Sin errores |
 
