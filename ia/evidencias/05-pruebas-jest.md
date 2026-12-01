@@ -31,3 +31,6 @@ Snapshots:   0 total
 Time:        6.217 s
 Ran all test suites.
 ```
+
+## Actualización (~17:20 CST)
+Se agregaron `all-exceptions.filter.spec.ts` (500 con errorId sin detalle interno; 23505 → 409) y `health.controller.spec.ts` (200 / 503). Resultado: **7 suites, 46/46 pruebas unitarias aprobadas** (lint sin errores).

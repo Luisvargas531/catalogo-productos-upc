@@ -167,7 +167,7 @@ Ejemplos de todos los casos (401, 403, 404, 409, …): [ia/evidencias/03-pruebas
 
 | Qué | Comando | Requiere | Resultado verificado |
 |---|---|---|---|
-| Unitarias API (HU-E1) | `cd backend && npm test` | — | 40/40 |
+| Unitarias API (HU-E1) | `cd backend && npm test` | — | 46/46 |
 | Cobertura | `cd backend && npm run test:cov` | — | ~41 % de líneas (solo unitarias) |
 | Integración API + BD | `cd backend && npm run test:e2e` | BD migrada | 12/12 |
 | Navegador (Playwright) | `cd frontend && npm run test:e2e` | API, Front y BD en ejecución; Microsoft Edge instalado (`PW_CHANNEL=chrome` para Chrome) | 7/7 |
