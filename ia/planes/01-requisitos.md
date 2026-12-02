@@ -8,6 +8,98 @@ Estados: PENDIENTE · EN PROGRESO · IMPLEMENTADO · VALIDADO · DESVIADO (se cu
 
 > Estado consolidado el 2026-12-01 hacia las 17:25 CST. Los identificadores TP-xx remiten a `05-plan-pruebas.md`. "DESVIADO" significa que el objetivo de negocio se cumple, pero con un tratamiento distinto al literal del PDF por decisión del candidato (ver `04-decisiones-tecnicas.md`).
 
+## Matriz contractual v2 (vigente): PDF como única fuente de verdad
+
+Recalculada el 2026-12-01 a las ~20:20 CST, después de las correcciones autorizadas (prompt 03). Parte de los 51 requisitos de la auditoría (`07-auditoria-final.md` §4) y del texto literal del PDF; no usa el README ni la matriz histórica.
+
+Estados:
+- **CL** cumplido literalmente;
+- **CA** cumplido mediante implementación alternativa (el objetivo se cumple de otra forma);
+- **CP** cumplido parcialmente;
+- **IN** incumplido (decisión deliberada, documentada);
+- **NA** no aplica;
+- **PE** pendiente de entrega.
+
+| # | Requisito (fuente PDF) | Grupo | Estado | Evidencia / nota |
+|---|---|---|---|---|
+| 1 | Categoría → subcategorías; subcategoría → productos y categoría (HU-01 #1) | Oblig. | CL | Relaciones + FK; e2e de integridad |
+| 2 | Producto en una sola subcategoría (HU-01 #2) | Oblig. | CL | FK NOT NULL |
+| 3 | Cargar todas las filas tal como vienen (HU-01 #3) | Oblig. | CA | 120/120 en `product_import_rows`; 108 en el catálogo (UPC único impide las 120; DT-05, DT-24) |
+| 4 | Resumen con conteos (HU-01 #4) | Oblig. | CL | `npm run load` |
+| 5 | Carga idempotente (HU-01 #5) | Oblig. | CL | e2e + regresión (0 nuevos) |
+| 6 | Usuarios admin y manager (HU-01 #6) | Oblig. | CL | e2e login |
+| 7 | Modelo con migraciones (DoD HU-01) | Oblig. | CL | `migration:show` |
+| 8 | Carga con un comando documentado (DoD HU-01) | Oblig. | CL | README |
+| 9 | UpcCode numérico (nota HU-01) | Oblig. | CL | `bigint` |
+| 10 | Endpoint de carga sin token (si existe) | — | NA | Se implementó como comando |
+| 11 | Tabla con 6 columnas y todos los productos del catálogo (HU-02 #1) | Oblig. | CL | Playwright |
+| 12 | Detalle (HU-02 #2) | Oblig. | CL | Playwright |
+| 13 | 404 al consultar, editar o eliminar un id inexistente (HU-02 #3) | Oblig. | CL | e2e (GET, PUT, PATCH, DELETE y alias) |
+| 14 | Obligatorios validados en el Front y en la API con 400 (HU-02 #4, §6) | Oblig. | CL | e2e + Playwright |
+| 15 | Aviso de UPC duplicado revisando el listado completo (HU-02 #5) | Oblig. | CL | Playwright |
+| 16 | Listas de valores existentes y subcategoría de la categoría elegida (HU-02 #6) | Oblig. | CL | Playwright |
+| 17 | El formulario envía DateAdded, AddedBy… "tal como los ve" (HU-02 #7) | Oblig. | CA | Se envían; el servidor los fija desde el token (DT-08) |
+| 18 | Eliminar con confirmación (HU-02 #8) | Oblig. | CL | Playwright |
+| 19 | Token en el body al crear, editar y eliminar (HU-02 #9, §7) | Oblig. | CL | e2e |
+| 20 | 500 con el mensaje técnico completo (HU-02 #10) | Oblig. | CA | `errorId` + detalle en el log (DT-10, ratificado) |
+| 21 | Fechas UTC ISO al recibir y devolver (§4) | Oblig. | CL | e2e |
+| 22 | JWT HS256 con rol, firmado con el secreto enviado por el Front (HU-03 #1) | Oblig. | CP | HS256 + rol ✓; secreto del Front ✗ (DT-12, ratificado) |
+| 23 | 401 que indica usuario inexistente o contraseña incorrecta (HU-03 #2) | Oblig. | CA | 401 ✓, mensaje genérico (DT-07, ratificado) |
+| 24 | 401 sin token o con token inválido (HU-03 #3) | Oblig. | CL | e2e + unitarias |
+| 25 | localStorage + el Front envía el token **y X-Jwt-Secret** (HU-03 #4) | Oblig. | CP | localStorage y token ✓; X-Jwt-Secret ✗ (DT-12) |
+| 26 | Manager → 403 (HU-03 #5, HU-04 #4) | Oblig. | CL | e2e (POST, PUT, PATCH, DELETE y alias) |
+| 27 | Logout (HU-03 #6) | Oblig. | CL | Playwright |
+| 28 | El token no expira (DoD HU-03) | Oblig. | IN | 12 h configurable (DT-13b, autorizado) |
+| 29 | Contraseña legible desde la BD (§7) | Oblig. | IN | bcrypt (DT-06, ratificado) |
+| 30 | CORS desde cualquier origen (nota HU-03) | Oblig. | CL | `CORS_ORIGIN=*` (DT-11b); Playwright desde 127.0.0.1 |
+| 31 | GET con Authorization: Bearer (§7) | Oblig. | CL | e2e |
+| 32 | Listado para el manager (HU-04 #1) | Oblig. | CL | Playwright |
+| 33 | Detalle para el manager (HU-04 #2) | Oblig. | CL | Playwright |
+| 34 | Manager sin opciones de crear, editar ni eliminar (HU-04 #3) | Oblig. | CL | Playwright |
+| 35 | Permisos aplicados en la API (DoD HU-04) | Oblig. | CL | e2e |
+| 36 | `GET /products`, `GET /products/:id` (§9) | Oblig. | CL | e2e |
+| 37 | `POST /products` (§9) | Oblig. | CL | e2e 201 |
+| 38 | `PUT / PATCH /products/:id` (§9) | Oblig. | CL | PUT total + PATCH parcial (DT-21) |
+| 39 | `GET /products/:id/delete` (§9) | Oblig. | CL | Alias autenticado (DT-09b). Nota: el PDF pide el token en el body al eliminar, pero un GET no tiene body; se usa Bearer, como en el resto de GET |
+| 40 | `GET /categories`, `/categories/:code/subcategories` (§9) | Oblig. | CL | Smoke + Front |
+| 41 | UpcCode único (§6) | Oblig. | CL | e2e 409 |
+| 42 | Subcategoría pertenece a la categoría (§6) | Oblig. | CL | e2e 400 + FK compuesta |
+| 43 | Carga sin duplicar (§6) | Oblig. | CL | = 5 |
+| 44 | Stack NestJS + Next.js + PostgreSQL con el compose entregado (§3) | Oblig. | CL | SHA-256 idéntico |
+| 45 | Repositorio público sin invitación (§10) | Public. | PE | Falta la URL |
+| 46 | Historial incremental con mensajes claros (§10) | Public. | CL | Conventional Commits, uno por unidad lógica |
+| 47 | Carpeta `ia/` (§10) | Public. | CL | Prompts 00–03, planes 01–08, conversación, evidencias |
+| 48 | README completo + `.env` incluido (§10) | Public. | CL | Comandos verificados |
+| 49 | HU-E1: Jest con comando documentado | Extra | CL | 53 unitarias + 19 e2e |
+| 50 | HU-E2: `/health` + healthcheck en docker-compose | Extra | CP | Endpoint ✓; compose ✗ (A-11) |
+| 51 | HU-E3: subcategorías dependientes | Extra | CL | Playwright |
+
+### Resultados (denominadores explícitos)
+
+Totales: CL 40 · CA 4 · CP 3 · IN 2 · NA 1 · PE 1.
+
+| Medida | Denominador | Cálculo | Resultado |
+|---|---|---|---|
+| 1. Cumplimiento contractual **literal** | 49 requisitos verificables (51 − 1 NA − 1 PE) | CL / 49 = 40/49 | **81,6 %** |
+| 2. Cumplimiento del **objetivo funcional** | 49 | (CL + CA) / 49 = 44/49 | **89,8 %** |
+| 3. Requisitos **obligatorios** (filas 1–44 sin la NA) | 43 | literal: 35/43 · funcional: 39/43 | **81,4 %** literal · **90,7 %** funcional |
+| 4. Requisitos **adicionales** (HU-E1 a HU-E3) | 3 | CL 2/3; CP cuenta 0 | **66,7 %** (83,3 % si el parcial cuenta ½) |
+| 5. Requisitos de **publicación** (45–48) | 4 | CL 3/4; el repositorio público está PE | **75 %** hasta el push (100 % de los verificables) |
+
+Reglas aplicadas:
+- Un requisito con cualquier desviación **no** cuenta como literal.
+- CP e IN no suman en ninguna medida (salvo la variante "½" indicada).
+- Antes de las correcciones el literal era 37/49 = **75,5 %** (auditoría). Las filas 30, 38 y 39 pasaron a CL. La matriz histórica de abajo sobrestimaba (~97 %) porque contaba las desviaciones como VALIDADO.
+
+Las 5 filas restantes que no son CL ni CA (22, 25, 28, 29 y 50) son decisiones **ratificadas por el candidato** por seguridad (22, 25, 28 y 29) o un extra que exige contenerizar la API (50).
+
+---
+
+## Matriz inicial (histórica, IDs internos)
+
+> Se conserva como registro de la planificación. **Su columna Estado está superada por la matriz v2 de arriba.**
+
+
 ## Requisitos funcionales
 
 | ID | Requisito | Fuente | Prioridad | Componente | Criterio de aceptación | Estado | Evidencia |
