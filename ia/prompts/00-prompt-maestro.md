@@ -2,6 +2,8 @@
 
 > Exportado automáticamente del registro local de la sesión de Claude Code (`~/.claude/projects/.../44585b14-....jsonl`) el 2026-12-01. Es el primer y principal prompt que el candidato entregó al agente. No fue editado.
 
+> **Anonimización:** las rutas locales y los datos personales se sustituyeron por marcadores (`<DIRECTORIO_PROYECTO>`, `<USUARIO_WINDOWS>`, etc.). El resto del texto es literal.
+
 ---
 
 # MISIÓN: EJECUCIÓN INTEGRAL DE PRUEBA TÉCNICA FULL-STACK

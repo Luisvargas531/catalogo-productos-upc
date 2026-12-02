@@ -2,6 +2,8 @@
 
 > Exportado del registro local de la sesión de Claude Code. El candidato lo entregó al agente el 2026-12-01 a las 19:25 CST, con la implementación terminada y antes de publicar. Le pide al agente actuar como revisor independiente. No fue editado. El resultado está en `ia/planes/07-auditoria-final.md`.
 
+> **Anonimización:** las rutas locales y los datos personales se sustituyeron por marcadores (`<DIRECTORIO_PROYECTO>`, `<USUARIO_WINDOWS>`, etc.). El resto del texto es literal.
+
 ---
 
 # AUDITORÍA FINAL DE PRUEBA TÉCNICA — RELEASE CANDIDATE
