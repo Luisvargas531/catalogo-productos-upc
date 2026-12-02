@@ -91,7 +91,7 @@ Estados: PENDIENTE · EN PROGRESO · IMPLEMENTADO · VALIDADO · DESVIADO (se cu
 | ID | Requisito | Fuente | Prioridad | Componente | Criterio de aceptación | Estado | Evidencia |
 |---|---|---|---|---|---|---|---|
 | RE-001 | Repositorio público sin invitación | PDF §10 | Must | Git | URL accesible sin sesión | PENDIENTE | |
-| RE-002 | Historial incremental con mensajes claros (Conventional Commits) | PDF §10 | Must | Git | Múltiples commits por unidad lógica | VALIDADO | `git log`: más de 30 commits con Conventional Commits |
+| RE-002 | Historial incremental con mensajes claros (Conventional Commits) | PDF §10 | Must | Git | Múltiples commits por unidad lógica | VALIDADO | `git log`: historial incremental (27+ commits) con Conventional Commits |
 | RE-003 | Carpeta `ia/` con README, prompts, planes, extractos de conversación; qué se aceptó/modificó/descartó | PDF §10 | Must | docs | Carpeta completa | VALIDADO | `ia/` |
 | RE-004 | README con pasos BD/API/Front, carga inicial, credenciales, ejemplo de login, supuestos y decisiones | PDF §10 | Must | docs | Evaluador levanta el proyecto sin ayuda | VALIDADO | TP-65 |
 | RE-005 | Incluir `.env` en el repositorio | PDF §10 | Must | config | `.env` versionado solo con valores locales de evaluación | VALIDADO | `.env`, `frontend/.env.local` (DT-17) |

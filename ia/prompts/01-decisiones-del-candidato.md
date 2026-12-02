@@ -1,6 +1,6 @@
 # 01 · Decisiones consultadas al candidato
 
-Después de leer el PDF y analizar el CSV, el agente detuvo la ejecución **una sola vez** para hacer cuatro preguntas cuya respuesta correspondía al candidato y no al agente. Se transcriben literalmente la pregunta, las opciones ofrecidas y la respuesta seleccionada por el candidato en la interfaz de Claude Code (herramienta `AskUserQuestion`), el 2026-12-01 hacia las 16:37 CST.
+Después de leer el PDF y analizar el CSV, el agente detuvo la ejecución **una sola vez** para hacer cuatro preguntas cuya respuesta correspondía al candidato y no al agente. Se transcriben literalmente la pregunta, las opciones ofrecidas y la respuesta seleccionada por el candidato en la interfaz de Claude Code (herramienta `AskUserQuestion`), el 2026-12-01 hacia las 16:29 CST.
 
 ## Pregunta 1 · Seguridad
 > El PDF pide varias prácticas inseguras que parecen trampas deliberadas: contraseñas legibles en la BD, el Front envía el JWT_SECRET (NEXT_PUBLIC) y la API firma con él, el token no expira, 401 que revela si el usuario existe, errores 500 con el detalle técnico completo, auditoría (AddedBy/fechas) enviada por el cliente y borrado mediante GET (Next.js `<Link>` haría prefetch y borraría productos). ¿Cómo las manejamos?

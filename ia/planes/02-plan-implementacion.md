@@ -1,6 +1,6 @@
 # 02 · Plan de implementación
 
-Generado por el agente (Claude Code, modelo Claude Opus 5.5) el 2026-12-01 a las 16:40 (hora de El Salvador), después de analizar el paquete y obtener del candidato las cuatro decisiones bloqueantes (ver `ia/prompts/01-decisiones-del-candidato.md`).
+Generado por el agente (Claude Code, modelo Claude Opus 5.5) el 2026-12-01 hacia las 16:30 (hora de El Salvador), después de analizar el paquete y obtener del candidato las cuatro decisiones bloqueantes (ver `ia/prompts/01-decisiones-del-candidato.md`).
 
 ## Objetivo general
 Entregar antes de las 22:00 (CST, UTC‑6) una aplicación full‑stack (NestJS + Next.js + PostgreSQL) que cargue `data/productos.csv`, exponga una API autenticada con JWT HS256 y roles, y ofrezca un Front para consultar y administrar productos.
@@ -10,7 +10,7 @@ Inicio a las 16:26 y cierre a las 22:00, es decir, unas 5 h 30 min. Reserva de 2
 
 | Fase | % | Ventana objetivo |
 |---|---:|---|
-| Análisis y planificación | 8 % | 16:26 – 16:55 |
+| Análisis y planificación | 8 % | 16:26 – 16:55 (real: 16:26 – 16:33) |
 | Configuración y base de datos | 12 % | 16:55 – 17:35 |
 | Backend | 30 % | 17:35 – 19:15 |
 | Frontend | 25 % | 19:15 – 20:35 |
