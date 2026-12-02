@@ -76,10 +76,10 @@ Cada desviación del PDF: qué pide, qué riesgo trae y qué se hizo. La tabla e
 
 | Capa | Herramienta | Qué cubre | Archivo |
 |---|---|---|---|
-| Unitarias | Jest | DTO, ProductsService, AuthService, guards, filtro de errores, health, validador CSV | `backend/src/**/*.spec.ts` (46) |
-| Integración | Jest + Supertest + BD real | Carga idempotente, integridad, 401/403/400/409, CRUD y persistencia | `backend/test/app.e2e-spec.ts` (12) |
-| HTTP manual | curl | 44 escenarios, incluidos tokens falsificados y `alg: none` | `ia/evidencias/api-smoke.sh` |
-| Navegador | Playwright (Edge) | Flujos completos de admin y manager, sesión, responsive | `frontend/e2e/catalog.spec.ts` (7) |
+| Unitarias | Jest | DTO (incluido PATCH), ProductsService (PUT y PATCH), AuthService, guards, filtro de errores, health, validador CSV | `backend/src/**/*.spec.ts` (53) |
+| Integración | Jest + Supertest + BD real | Carga idempotente, integridad, 401/403/400/409, CRUD, PATCH, alias GET delete, TTL de 12 h | `backend/test/app.e2e-spec.ts` (19) |
+| HTTP manual | curl | 54 escenarios (incluido el contrato literal X-Jwt-Secret), incluidos tokens falsificados y `alg: none` | `ia/evidencias/api-smoke.sh` |
+| Navegador | Playwright (Edge) | Flujos completos de admin y manager, sesión, responsive, Front desde 127.0.0.1 | `frontend/e2e/catalog.spec.ts` (8) |
 
 ## 9. Limitaciones y mejoras futuras
 
@@ -123,7 +123,7 @@ Porque ese secreto viajaría en el bundle JS (`NEXT_PUBLIC_…`) y en cada reque
 HMAC-SHA256: firma simétrica con un secreto compartido. Fijar el algoritmo evita aceptar `alg: none` o confusiones de algoritmo (por ejemplo, un token RS256 verificado como HMAC). Probado con un token `alg: none` → 401. → `jwt-auth.guard.ts`, `auth.module.ts`.
 
 **7. ¿Por qué el token expira si el PDF pide que no?**
-Un token sin expiración no se puede invalidar: si se roba de `localStorage` (por un XSS), vale para siempre. Se usó `JWT_EXPIRES_IN=1h`, el mismo valor del `.env.example` que entregó la empresa. El Front maneja la expiración con redirección y aviso. → DT-13, `AuthProvider.tsx`.
+Un token sin expiración no se puede invalidar: si se roba de `localStorage` (por un XSS), vale para siempre. Se configura con `JWT_EXPIRES_IN`. **12 h** es el valor de evaluación, autorizado tras la auditoría para que la sesión no se corte durante la revisión o la defensa; inicialmente era 1 h. En producción se usaría algo más corto (p. ej. 15 min + refresh token con revocación). El Front maneja la expiración con redirección y aviso. → DT-13 / DT-13b, `auth.module.ts`, `AuthProvider.tsx`.
 
 **8. ¿Por qué bcrypt si soporte necesita leer la contraseña?**
 Guardar contraseñas recuperables expone a todos los usuarios ante cualquier fuga, y muchas personas reutilizan contraseñas. El proceso correcto es restablecerlas; en este proyecto `npm run load` restablece las credenciales documentadas. → DT-06, `load/load.service.ts` (`seedUsers`).
@@ -134,8 +134,8 @@ Mismo 401 y mismo mensaje para "usuario no existe" y "contraseña incorrecta". A
 **10. ¿Por qué el token va en el body en las mutaciones y cómo lo maneja sin romper el DTO?**
 Es un requisito del PDF. El guard lee `body.token` (solo en POST, PUT, PATCH y DELETE) y **lo elimina** del body. Así `forbidNonWhitelisted` no lo rechaza y el token no llega al servicio ni a los logs. También se acepta el Bearer, como en cualquier cliente de API. → `jwt-auth.guard.ts` (`extractToken`), `guards.spec.ts`.
 
-**11. ¿Por qué no implementó `GET /products/:id/delete`?**
-GET debe ser un método seguro (RFC 9110). Next.js hace prefetch de los `<Link>`, y rastreadores o cachés también disparan GET, así que un enlace de borrado podría eliminar datos solo por mostrarse. Además, un GET no tiene body donde enviar el token. Se implementó `DELETE /products/:id`; la ruta GET responde 405 con instrucciones. En el Front, eliminar es un `<button>`, no un enlace. → `products/products.controller.ts`, DT-09.
+**11. ¿Cómo implementó `GET /products/:id/delete` si GET debería ser seguro?**
+Primero lo rechacé (405, DT-09): GET es un método seguro según RFC 9110, y un enlace de borrado podría dispararse por prefetch o por un rastreador. La auditoría mostró que una prueba basada en la tabla §9 fallaría, y además que el riesgo no aplica a un GET **autenticado por header**: sin cookies no hay CSRF, y un prefetch o un rastreador sin token recibe 401. Por eso el candidato autorizó un **alias de compatibilidad** con estas condiciones: exige Bearer y `@Roles('admin')`, reutiliza `ProductsService.remove` (sin duplicar lógica), envía `Cache-Control: no-store`, y el Front sigue eliminando con `DELETE` desde un botón. Conviene decirlo explícitamente: existe solo por el contrato y no es la práctica REST recomendada. → `products.controller.ts` (`removeViaGet`), DT-09b.
 
 **12. ¿Cómo garantiza que el UPC sea único? ¿Qué pasa con dos requests simultáneas?**
 Tres niveles: el aviso del Front (que consulta el listado), la verificación en el servicio (`assertUpcAvailable` → 409) y el `UNIQUE (upc_code)` de la BD. Ante una carrera, la segunda inserción falla con `23505` y el filtro la traduce a 409. → `products.service.ts`, `all-exceptions.filter.ts`.
@@ -179,6 +179,21 @@ El PDF lo exige. Mitigaciones: React escapa la salida, no se usa `dangerouslySet
 **25. ¿Cómo comprobó que el proyecto funciona desde cero?**
 Clon limpio + BD vacía aislada + los comandos del README: migración, carga, build, lint, 40 unitarias (hoy 46), 12 e2e, 44 escenarios curl y 7 Playwright, todos aprobados. Al final, `git status` del clon estaba limpio. → `ia/evidencias/07-validacion-desde-cero.md`.
 
+**26. ¿Por qué cambió CORS a `*`? ¿No es inseguro?**
+El PDF lo pide y, con el origen restringido, el Front fallaba si se abría desde `127.0.0.1` o desde la IP de red (hallazgo A-01 de la auditoría). El wildcard es peligroso cuando se combina con credenciales del navegador (cookies). Aquí `credentials: false` y el token viaja en `Authorization` o en el body: otro sitio no puede usar la sesión del usuario porque el navegador no adjunta el token automáticamente. Sigue siendo restringible por configuración. Nota de honestidad: la restricción original fue una decisión mía (del agente), no del candidato, y la documentación inicial la atribuía mal. → `app.setup.ts`, DT-11 / DT-11b.
+
+**27. ¿Cuál es la diferencia entre PUT y PATCH en su API?**
+PUT reemplaza todos los campos editables y exige los obligatorios (`ProductInputDto`). PATCH usa `PartialType(ProductInputDto)`: mismos validadores, todos opcionales. Un campo omitido conserva su valor, uno enviado vacío da 400, y no enviar ningún campo editable también da 400. Ambos pasan por `applyChanges`, con las mismas reglas: clasificación (400), UPC único (409) y auditoría. → `products.service.ts` (`patch`, `applyChanges`), DT-21.
+
+**28. Exactamente, ¿qué difiere del contrato `X-Jwt-Secret`?**
+El PDF pide que el Front envíe el secreto en cada request y que la API firme y valide **con el secreto recibido**. La implementación firma y valida con `JWT_SECRET` del servidor e ignora el header; el Front no lo envía. Verificado: un token emitido no valida con el secreto que envió el cliente, y un token que el cliente firma con su propio secreto recibe 401 (`ia/evidencias/09`, TP-78/79). Riesgo del diseño literal: el secreto quedaría en el bundle JS (`NEXT_PUBLIC_…`) y en cada request, y cualquiera podría firmar `{"role":"admin"}`. No existe una variante literal segura: si el Front envía el secreto real, el secreto es público.
+
+**29. ¿Qué encontró la auditoría previa a la publicación y qué hizo con eso?**
+18 hallazgos (0 críticos, 4 altos). El cumplimiento literal era 75,5 %, no el ~97 % que sugería la matriz, porque esta contaba las desviaciones como validadas. Se corrigieron CORS, el alias GET, PATCH, la expiración (12 h), las vulnerabilidades de producción (overrides compatibles), la atribución incorrecta de una decisión y la anonimización. Se ratificaron bcrypt, el secreto solo en el servidor, el 401 genérico y el 500 con `errorId`. El literal subió a 81,6 % (40/49). → `ia/planes/07-auditoria-final.md`, `08-validacion-release-candidate.md`.
+
+**30. ¿Por qué no agregó una pantalla para las filas rechazadas del CSV?**
+El PDF exige "no perder ningún registro" (HU-01 #3) y un "resumen con la cantidad de registros cargados" (HU-01 #4), pero no exige consultar los rechazados; tampoco aparece en §9. Las 120 filas están en `product_import_rows` con su estado y motivo, y `npm run load` imprime el detalle. Agregar una pantalla sería funcionalidad no solicitada (DT-24).
+
 ## 12. Ensayo del "cambio en vivo"
 
 Cambios probables y dónde hacerlos:
@@ -190,6 +205,6 @@ Cambios probables y dónde hacerlos:
 | Endpoint `GET /subcategories/:code/products` | Método en `CatalogService` usando la relación `products` de `SubCategory`, más una ruta en un controller |
 | Permitir que el manager cree | Cambiar `@Roles('admin')` por `@Roles('admin', 'manager')` en `products.controller.ts`, y ajustar `AdminOnly` e `isAdmin` en el Front |
 | Búsqueda en el servidor | `GET /products?q=` con `ILike` en `ProductsService.findAll` |
-| Volver al comportamiento literal de CORS | `CORS_ORIGIN=*` en `.env` (sin tocar código) |
+| Restringir CORS a orígenes concretos | `CORS_ORIGIN=http://localhost:3001,http://127.0.0.1:3001` en `.env` (sin tocar código) |
 
 Ciclo recomendado para el cambio en vivo: editar → `npm run build` → `npm test` → probar con curl o en el navegador → commit `feat(...)`.
