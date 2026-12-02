@@ -206,4 +206,60 @@ describe('API de productos (e2e)', () => {
         .expect(404);
     });
   });
+
+  describe('Contrato §9: GET /products/:id/delete (alias de compatibilidad)', () => {
+    const aliasUpc = '6' + String(Date.now()).slice(-11);
+    let id: number;
+
+    beforeAll(async () => {
+      const res = await http()
+        .post('/products')
+        .send({
+          token: adminToken,
+          upcCode: aliasUpc,
+          categoryCode: 'SNK',
+          subCategoryCode: 'SNK-PAP',
+        })
+        .expect(201);
+      id = (res.body as { id: number }).id;
+    });
+
+    afterAll(async () => {
+      await db.query('DELETE FROM products WHERE upc_code = $1', [aliasUpc]);
+    });
+
+    it('rechaza sin token (401), con manager (403) e id inválido (400)', async () => {
+      await http().get(`/products/${id}/delete`).expect(401);
+      await http()
+        .get(`/products/${id}/delete`)
+        .set('Authorization', `Bearer ${managerToken}`)
+        .expect(403);
+      await http()
+        .get('/products/abc/delete')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(400);
+      const [row] = await db.query<Array<{ n: number }>>(
+        'SELECT count(*)::int AS n FROM products WHERE id = $1',
+        [id],
+      );
+      expect(row.n).toBe(1);
+    });
+
+    it('admin elimina (204) sin caché; luego 404 en el alias y en el detalle', async () => {
+      const res = await http()
+        .get(`/products/${id}/delete`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(204);
+      expect(res.headers['cache-control']).toContain('no-store');
+      await http()
+        .get(`/products/${id}/delete`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(404)
+        .expect('Cache-Control', /no-store/);
+      await http()
+        .get(`/products/${id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(404);
+    });
+  });
 });

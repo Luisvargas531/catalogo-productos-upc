@@ -5,6 +5,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { NextFunction, Request, Response } from 'express';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 /** Aplana los errores de class-validator a { campo: [mensajes] }. */
@@ -38,6 +39,13 @@ export function configureApp(app: INestApplication): void {
     credentials: false,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Jwt-Secret'],
+  });
+
+  // Las respuestas contienen datos autenticados: ningún proxy ni navegador debe
+  // guardarlas en caché. Incluye los errores (p. ej. un 404 de GET /products/:id/delete).
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
   });
 
   app.useGlobalPipes(

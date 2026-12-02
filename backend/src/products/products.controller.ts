@@ -3,8 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
-  HttpException,
   HttpStatus,
   Param,
   Post,
@@ -18,7 +18,7 @@ import { ProductsService } from './products.service';
 
 /**
  * Todos los endpoints requieren token (guard global).
- * GET: admin y manager. POST, PUT y DELETE: solo admin (403 para manager).
+ * Consultas: admin y manager. Crear, editar y eliminar: solo admin (403 para manager).
  */
 @Controller('products')
 export class ProductsController {
@@ -43,6 +43,7 @@ export class ProductsController {
     return this.products.create(dto, user);
   }
 
+  /** Actualización total: los campos obligatorios deben enviarse siempre. */
   @Put(':id')
   @Roles('admin')
   update(
@@ -53,6 +54,7 @@ export class ProductsController {
     return this.products.update(id, dto, user);
   }
 
+  /** Método principal de eliminación (lo usa el Front). Token en el body o en Bearer. */
   @Delete(':id')
   @Roles('admin')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -61,19 +63,22 @@ export class ProductsController {
   }
 
   /**
-   * El PDF propone eliminar con GET /products/:id/delete. Se rechaza (DT-09):
-   * GET debe ser seguro (RFC 9110). Prefetch, rastreadores o cachés podrían
-   * borrar datos, y un GET no tiene body para el campo token.
+   * Alias de compatibilidad con el contrato del PDF (§9: GET /products/:id/delete).
+   * Un GET con efectos secundarios NO es la práctica REST recomendada (RFC 9110
+   * define GET como método seguro). Se mitiga así (DT-09):
+   * - exige token Bearer (un GET no lleva body) y rol admin: sin cookies no hay
+   *   CSRF, y un prefetch o un rastreador sin token recibe 401;
+   * - reutiliza exactamente ProductsService.remove (mismas reglas y mismo 404);
+   * - prohíbe el almacenamiento en caché de la respuesta;
+   * - el Front no lo usa: elimina con DELETE desde un botón, nunca con un enlace.
    */
   @Get(':id/delete')
-  deleteViaGet(): never {
-    throw new HttpException(
-      {
-        error: 'Method Not Allowed',
-        message:
-          'Eliminar mediante GET no está permitido. Use DELETE /products/:id con el token en el body o en Authorization.',
-      },
-      HttpStatus.METHOD_NOT_ALLOWED,
-    );
+  @Roles('admin')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Header('Cache-Control', 'no-store, no-cache, must-revalidate')
+  @Header('Pragma', 'no-cache')
+  @Header('Expires', '0')
+  removeViaGet(@Param('id', ParseIdPipe) id: number): Promise<void> {
+    return this.products.remove(id);
   }
 }
