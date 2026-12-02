@@ -63,7 +63,7 @@ Abreviaturas de evidencia:
 | TP-35 | RF-015, DT-08 | Crear válido con auditoría falsa | `addedBy: hacker` | 201; auditoría del servidor | 201; `addedBy` = admin | APROBADO | E3, U |
 | TP-36 | RF-016 | Editar válido | PUT | 200; se conserva `dateAdded` | Según lo esperado | APROBADO | E3, U, I |
 | TP-37 | RF-017 | Eliminar | DELETE | 204; luego 404 | Según lo esperado | APROBADO | E3, I |
-| TP-38 | DT-09 | Eliminar por GET | GET /products/:id/delete | 405 explicativo | 405 | APROBADO | E3 |
+| TP-38 | DT-09 | Eliminar por GET | GET /products/:id/delete | 405 explicativo | 405 | **SUPERADO** | Comportamiento reemplazado por el alias autenticado (DT-09b); ver TP-71 a TP-73 |
 | TP-39 | RF-018, RF-019 | Categorías y subcategorías | GET /categories, /categories/lac/subcategories | 200; 404 si no existe | Según lo esperado | APROBADO | E3 |
 | TP-40 | RNF-001 | Formato de fechas | Respuestas | `YYYY-MM-DDTHH:mm:ssZ` | Según lo esperado | APROBADO | I |
 | TP-41 | RNF-004 | Validación estricta | campo extra, JSON malformado | 400 | 400 | APROBADO | E3 |
@@ -106,3 +106,32 @@ Abreviaturas de evidencia:
 **Totales (sin TP-66):** 65 casos · 65 APROBADOS · 0 FALLIDOS · 0 NO EJECUTADOS.
 TP-43 y TP-60 quedaron como NO EJECUTADO en la primera versión del plan; luego se cubrieron con pruebas unitarias.
 Pruebas automatizadas: Jest unitarias 46/46 · Jest e2e 12/12 · Playwright 7/7 · curl 44 escenarios.
+
+---
+
+## Actualización tras la auditoría y las correcciones (2026-12-01, ~20:05–20:12 CST)
+
+Evidencia: **E8** `ia/evidencias/08-cors.md` · **E9** `ia/evidencias/09-regresion-auditoria.md`. Las pruebas ahora verifican el **contrato del PDF**, no solo el comportamiento elegido. Las pruebas que esperaban 405 se reemplazaron por las del alias; no se eliminó ninguna prueba que fallara.
+
+| ID | Requisito (PDF) | Escenario | Datos de entrada | Resultado esperado | Resultado obtenido | Estado | Evidencia |
+|---|---|---|---|---|---|---|---|
+| TP-67 | §9 PUT / PATCH | PATCH parcial | `{token, upcDescription}` | 200; el resto intacto | Según lo esperado | APROBADO | U, I, E9 |
+| TP-68 | §9 + RN-001 | PATCH que vacía un obligatorio | `upcCode: ""` | 400 | 400 | APROBADO | U, I, E9 |
+| TP-69 | §9 | PATCH sin campos editables | `{token}` | 400 | 400 | APROBADO | U, I, E9 |
+| TP-70 | RN-002, RN-003 | PATCH con UPC de otro producto / categoría incoherente | `010433218194` / `LAC` | 409 / 400 | 409 / 400 | APROBADO | U, I |
+| TP-71 | §9 GET delete | Alias sin token / manager / id inválido | — | 401 / 403 / 400; el producto sigue existiendo | Según lo esperado (verificado en la BD) | APROBADO | I, E9 |
+| TP-72 | §9 GET delete | Alias con Bearer admin | id válido | 204 + `Cache-Control: no-store`; luego 404 | Según lo esperado | APROBADO | I, E9 |
+| TP-73 | §9 GET delete | Alias repetido | id ya eliminado | 404 con `no-store` | Según lo esperado | APROBADO | I |
+| TP-74 | Nota HU-03 CORS | Preflight desde localhost, 127.0.0.1 e IP de LAN | `Origin` variable | `Access-Control-Allow-Origin: *`, sin credenciales | Según lo esperado | APROBADO | E8, E9 |
+| TP-75 | Nota HU-03 CORS | Front abierto desde `http://127.0.0.1:3001` | navegador | Login y listado funcionan | Según lo esperado | APROBADO | P (8.ª prueba) |
+| TP-76 | DT-11b | CORS restringido por lista | `CORS_ORIGIN=a,b` | Permitido para la lista; bloqueado para otros | Según lo esperado | APROBADO | E8 |
+| TP-77 | DT-13b | TTL del token | login | `exp − iat` = 43200 s | 43200 | APROBADO | I |
+| TP-78 | HU-03 #1 (contrato literal) | Token devuelto tras enviar `X-Jwt-Secret` | secreto del cliente | Literal: valida con ese secreto | **No valida** (firma del servidor) | NO APLICA (desviación ratificada, DT-12) | E9 |
+| TP-79 | HU-03 #1 (contrato literal) | Token firmado por el cliente con su `X-Jwt-Secret` | JWT propio | Literal: aceptado | **401** | NO APLICA (desviación ratificada) | E9 |
+| TP-80 | Dependencias | `npm audit` tras los overrides | `npm ci` | Producción sin vulnerabilidades | Front 0 · back producción 0 · back dev 19 moderadas | APROBADO (con riesgo residual documentado) | E9, `06-seguridad.md` |
+| TP-81 | Regresión | `npm ci` + build + lint + seed | ambos proyectos | Sin errores; seed idempotente | Según lo esperado | APROBADO | E9 |
+| TP-82 | Navegador | Suite Playwright completa | 8 flujos | 8/8 | 1.ª ejecución 7/8 (`ERR_NETWORK_IO_SUSPENDED`, del sistema operativo); 2.ª ejecución 8/8 | APROBADO (con incidencia registrada) | E9 |
+
+**Totales actualizados (sin TP-66 y sin TP-38 superado):**
+- 80 casos: 78 APROBADOS · 0 FALLIDOS · 2 NO APLICA (contrato `X-Jwt-Secret`, desviación ratificada) · 0 NO EJECUTADOS.
+- Automatizadas: Jest unitarias 53/53 · Jest e2e 19/19 · Playwright 8/8 · curl 54 escenarios.
