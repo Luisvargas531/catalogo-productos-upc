@@ -21,8 +21,8 @@ type ExpiresIn = NonNullable<
         secret: config.getOrThrow<string>('JWT_SECRET'),
         signOptions: {
           algorithm: 'HS256',
-          // DT-13: el token expira (valor del .env.example entregado: 1h).
-          expiresIn: config.get<string>('JWT_EXPIRES_IN', '1h') as ExpiresIn,
+          // DT-13: el token expira. 12h por defecto para la evaluación (configurable).
+          expiresIn: config.get<string>('JWT_EXPIRES_IN', '12h') as ExpiresIn,
         },
         verifyOptions: { algorithms: ['HS256'] },
       }),

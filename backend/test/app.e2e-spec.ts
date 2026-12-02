@@ -90,6 +90,23 @@ describe('API de productos (e2e)', () => {
       await http().get('/categories').expect(401);
     });
 
+    it('el token es HS256, incluye el rol y expira según JWT_EXPIRES_IN (12h)', () => {
+      const [header, payload] = adminToken
+        .split('.')
+        .slice(0, 2)
+        .map(
+          (part) =>
+            JSON.parse(Buffer.from(part, 'base64url').toString()) as Record<
+              string,
+              unknown
+            >,
+        );
+      expect(header.alg).toBe('HS256');
+      expect(payload.role).toBe('admin');
+      const ttl = (payload.exp as number) - (payload.iat as number);
+      expect(ttl).toBe(12 * 3600);
+    });
+
     it('/health es público', async () => {
       await http()
         .get('/health')
