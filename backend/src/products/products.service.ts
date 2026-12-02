@@ -9,7 +9,11 @@ import { Not, Repository } from 'typeorm';
 import { AuthUser } from '../auth/auth.types';
 import { CatalogService } from '../catalog/catalog.service';
 import { nowUtc, toIsoUtc } from '../common/utils/format';
-import { ProductInputDto, ProductResponse } from './dto/product.dto';
+import {
+  PatchProductDto,
+  ProductInputDto,
+  ProductResponse,
+} from './dto/product.dto';
 import { Product } from './product.entity';
 
 @Injectable()
@@ -48,20 +52,72 @@ export class ProductsService {
     return this.toResponse(await this.products.save(product));
   }
 
+  /** PUT: reemplazo total de los campos editables (todos obligatorios en el DTO). */
   async update(
     id: number,
     dto: ProductInputDto,
     user: AuthUser,
   ): Promise<ProductResponse> {
     const product = await this.getOrFail(id);
-    await this.assertClassification(dto.categoryCode, dto.subCategoryCode);
-    await this.assertUpcAvailable(dto.upcCode, id);
+    return this.applyChanges(product, dto, user);
+  }
+
+  /**
+   * PATCH: actualización parcial. Los campos omitidos (undefined) conservan su
+   * valor actual; luego se aplican exactamente las mismas reglas que en PUT.
+   */
+  async patch(
+    id: number,
+    dto: PatchProductDto,
+    user: AuthUser,
+  ): Promise<ProductResponse> {
+    const product = await this.getOrFail(id);
+    const editable = [
+      dto.upcCode,
+      dto.upcDescription,
+      dto.categoryCode,
+      dto.subCategoryCode,
+    ];
+    if (editable.every((v) => v === undefined)) {
+      throw new BadRequestException(
+        'Debe enviar al menos uno de: upcCode, upcDescription, categoryCode, subCategoryCode',
+      );
+    }
+    return this.applyChanges(
+      product,
+      {
+        upcCode: dto.upcCode ?? product.upcCode,
+        upcDescription:
+          dto.upcDescription !== undefined
+            ? dto.upcDescription
+            : product.upcDescription,
+        categoryCode: dto.categoryCode ?? product.categoryCode,
+        subCategoryCode: dto.subCategoryCode ?? product.subCategoryCode,
+      },
+      user,
+    );
+  }
+
+  /** Único punto de escritura de una edición (PUT y PATCH): reglas + auditoría. */
+  private async applyChanges(
+    product: Product,
+    values: Pick<
+      ProductInputDto,
+      'upcCode' | 'upcDescription' | 'categoryCode' | 'subCategoryCode'
+    >,
+    user: AuthUser,
+  ): Promise<ProductResponse> {
+    await this.assertClassification(
+      values.categoryCode,
+      values.subCategoryCode,
+    );
+    await this.assertUpcAvailable(values.upcCode, product.id);
 
     const now = nowUtc();
-    product.upcCode = dto.upcCode;
-    product.upcDescription = dto.upcDescription || null;
-    product.categoryCode = dto.categoryCode;
-    product.subCategoryCode = dto.subCategoryCode;
+    product.upcCode = values.upcCode;
+    product.upcDescription = values.upcDescription || null;
+    product.categoryCode = values.categoryCode;
+    product.subCategoryCode = values.subCategoryCode;
     // Un registro del CSV puede tener DateAdded futura; se respeta updated >= added.
     product.updatedDate = now > product.dateAdded ? now : product.dateAdded;
     product.modifiedBy = user.username;

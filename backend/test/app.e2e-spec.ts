@@ -207,6 +207,79 @@ describe('API de productos (e2e)', () => {
     });
   });
 
+  describe('Contrato §9: PATCH /products/:id (actualización parcial)', () => {
+    const patchUpc = '7' + String(Date.now()).slice(-11);
+    let id: number;
+
+    beforeAll(async () => {
+      const res = await http()
+        .post('/products')
+        .send({
+          token: adminToken,
+          upcCode: patchUpc,
+          upcDescription: 'Patch original',
+          categoryCode: 'BEB',
+          subCategoryCode: 'BEB-JUG',
+        })
+        .expect(201);
+      id = (res.body as { id: number }).id;
+    });
+
+    afterAll(async () => {
+      await db.query('DELETE FROM products WHERE upc_code = $1', [patchUpc]);
+    });
+
+    it('cambia solo upcDescription y conserva el resto', async () => {
+      const res = await http()
+        .patch(`/products/${id}`)
+        .send({ token: adminToken, upcDescription: 'Patch editado' })
+        .expect(200);
+      expect(res.body).toMatchObject({
+        upcDescription: 'Patch editado',
+        upcCode: patchUpc,
+        categoryCode: 'BEB',
+        subCategoryCode: 'BEB-JUG',
+      });
+    });
+
+    it('400 si se intenta vaciar un obligatorio o no se envía ningún campo', async () => {
+      await http()
+        .patch(`/products/${id}`)
+        .send({ token: adminToken, upcCode: '' })
+        .expect(400);
+      await http()
+        .patch(`/products/${id}`)
+        .send({ token: adminToken })
+        .expect(400);
+    });
+
+    it('409 con un UpcCode de otro producto y 400 con subcategoría incoherente', async () => {
+      await http()
+        .patch(`/products/${id}`)
+        .send({ token: adminToken, upcCode: '010433218194' })
+        .expect(409);
+      await http()
+        .patch(`/products/${id}`)
+        .send({ token: adminToken, categoryCode: 'LAC' })
+        .expect(400);
+    });
+
+    it('403 para manager, 401 sin token y 404 si no existe', async () => {
+      await http()
+        .patch(`/products/${id}`)
+        .send({ token: managerToken, upcDescription: 'x' })
+        .expect(403);
+      await http()
+        .patch(`/products/${id}`)
+        .send({ upcDescription: 'x' })
+        .expect(401);
+      await http()
+        .patch('/products/999999')
+        .send({ token: adminToken, upcDescription: 'x' })
+        .expect(404);
+    });
+  });
+
   describe('Contrato §9: GET /products/:id/delete (alias de compatibilidad)', () => {
     const aliasUpc = '6' + String(Date.now()).slice(-11);
     let id: number;

@@ -152,6 +152,58 @@ describe('ProductsService (reglas de negocio)', () => {
     });
   });
 
+  describe('patch (actualización parcial)', () => {
+    it('cambia solo los campos enviados y conserva los omitidos', async () => {
+      repo.findOne.mockResolvedValue(existingProduct());
+      const result = await service.patch(
+        7,
+        { upcDescription: 'Agua editada' },
+        admin,
+      );
+      expect(result).toMatchObject({
+        upcDescription: 'Agua editada',
+        upcCode: '010433218194',
+        categoryCode: 'BEB',
+        subCategoryCode: 'BEB-AGU',
+        addedBy: 'mrivera',
+        modifiedBy: 'admin@prueba.local',
+      });
+    });
+
+    it('400 si no se envía ningún campo editable', async () => {
+      repo.findOne.mockResolvedValue(existingProduct());
+      await expect(service.patch(7, {}, admin)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+
+    it('409 si el nuevo UpcCode pertenece a otro producto', async () => {
+      repo.findOne.mockResolvedValue(existingProduct());
+      repo.exists.mockResolvedValue(true);
+      await expect(
+        service.patch(7, { upcCode: '123456789012' }, admin),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('400 si cambia la categoría sin una subcategoría coherente', async () => {
+      repo.findOne.mockResolvedValue(existingProduct());
+      catalog.findCategory.mockResolvedValue({ code: 'LAC' });
+      await expect(
+        service.patch(7, { categoryCode: 'LAC' }, admin),
+      ).rejects.toThrow(
+        "La subcategoría 'BEB-AGU' no pertenece a la categoría 'LAC'",
+      );
+    });
+
+    it('404 si el producto no existe', async () => {
+      repo.findOne.mockResolvedValue(null);
+      await expect(
+        service.patch(99, { upcDescription: 'x' }, admin),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
   describe('findOne / remove', () => {
     it('formatea fechas sin milisegundos y UPC con 12 dígitos', async () => {
       repo.findOne.mockResolvedValue(existingProduct());

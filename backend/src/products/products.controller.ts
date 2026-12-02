@@ -7,13 +7,18 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Put,
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
-import { ProductInputDto, ProductResponse } from './dto/product.dto';
+import {
+  PatchProductDto,
+  ProductInputDto,
+  ProductResponse,
+} from './dto/product.dto';
 import { ProductsService } from './products.service';
 
 /**
@@ -52,6 +57,17 @@ export class ProductsController {
     @CurrentUser() user: AuthUser,
   ): Promise<ProductResponse> {
     return this.products.update(id, dto, user);
+  }
+
+  /** Actualización parcial: solo cambian los campos enviados (PDF §9: PUT / PATCH). */
+  @Patch(':id')
+  @Roles('admin')
+  patch(
+    @Param('id', ParseIdPipe) id: number,
+    @Body() dto: PatchProductDto,
+    @CurrentUser() user: AuthUser,
+  ): Promise<ProductResponse> {
+    return this.products.patch(id, dto, user);
   }
 
   /** Método principal de eliminación (lo usa el Front). Token en el body o en Bearer. */

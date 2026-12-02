@@ -1,3 +1,4 @@
+import { PartialType } from '@nestjs/mapped-types';
 import { Transform } from 'class-transformer';
 import {
   IsNotEmpty,
@@ -84,3 +85,10 @@ export interface ProductResponse {
   addedBy: string;
   modifiedBy: string;
 }
+
+/**
+ * Cuerpo de PATCH /products/:id: los mismos campos y validaciones que
+ * ProductInputDto, todos opcionales. Si un campo se envía, debe ser válido
+ * (por ejemplo, upcCode "" se rechaza con 400: no se puede vaciar un obligatorio).
+ */
+export class PatchProductDto extends PartialType(ProductInputDto) {}
