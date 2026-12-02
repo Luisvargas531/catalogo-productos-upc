@@ -28,10 +28,14 @@ function toFieldErrors(
 export function configureApp(app: INestApplication): void {
   const config = app.get(ConfigService);
 
-  // DT-11: origen configurable; CORS_ORIGIN=* reproduce el comportamiento literal del PDF.
-  const origin = config.get<string>('CORS_ORIGIN', 'http://localhost:3001');
+  // DT-11: CORS_ORIGIN=* (valor del .env, como pide el PDF) responde
+  // "Access-Control-Allow-Origin: *". Una lista separada por comas restringe los orígenes.
+  // No se habilitan credenciales: la autenticación viaja en el header Authorization
+  // o en el body, nunca en cookies, así que el wildcard es compatible y no expone sesiones.
+  const origin = config.get<string>('CORS_ORIGIN', '*').trim();
   app.enableCors({
-    origin: origin === '*' ? true : origin.split(',').map((o) => o.trim()),
+    origin: origin === '*' ? '*' : origin.split(',').map((o) => o.trim()),
+    credentials: false,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Jwt-Secret'],
   });
