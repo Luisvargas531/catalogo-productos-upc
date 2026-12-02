@@ -24,7 +24,7 @@ Horas en CST (America/El_Salvador, UTC‑6). Las horas de `git log` aparecen en 
 | 17 | README | VALIDADO | 17:04 | 17:05 | `76d3ae7` |
 | 18 | Validación desde un clon limpio | VALIDADO | 17:05 | 17:10 | `07-validacion-desde-cero.md`; corrigió el conteo de escenarios HTTP (44, no 45) |
 | 19 | Plan de pruebas y matriz actualizada | VALIDADO | 17:10 | 19:15 | Hubo una pausa de la sesión de ~2 h entre 17:12 y 19:15 |
-| 20 | Carpeta `ia/` (README, conversaciones) y guía de defensa | EN PROGRESO | 19:15 | | |
+| 20 | Carpeta `ia/` (README, conversaciones) y guía de defensa | VALIDADO | 19:15 | 19:21 | `7282ae7`, `3ed21ac`; comando `migration:create` de la guía verificado |
 | 21 | Push al repositorio público y verificación | BLOQUEADO | | | Falta la URL del repositorio vacío (la crea el candidato; no hay `gh`) |
 
 ## Cambios respecto al plan inicial
