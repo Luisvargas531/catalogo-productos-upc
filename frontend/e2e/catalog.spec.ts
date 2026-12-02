@@ -163,3 +163,12 @@ test("Responsive: el listado es usable en móvil", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/09-movil.png` });
 });
+
+test("CORS (auditoría A-01): el Front abierto desde 127.0.0.1 consume la API", async ({ page }) => {
+  await page.goto("http://127.0.0.1:3001/login");
+  await page.getByLabel("Usuario").fill(ADMIN.user);
+  await page.getByLabel("Contraseña").fill(ADMIN.pass);
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page).toHaveURL(/127\.0\.0\.1:3001\/products$/);
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+});

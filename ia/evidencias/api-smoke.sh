@@ -59,10 +59,27 @@ req "PUT /products/$ID sin subCategoryCode → 400" -X PUT -H "$J" -d "{\"token\
 req "PUT /products/$ID UPC de otro producto → 409" -X PUT -H "$J" -d "{\"token\":\"$A\",\"upcCode\":\"010433218194\",\"categoryCode\":\"BEB\",\"subCategoryCode\":\"BEB-JUG\"}" "$B/products/$ID"
 req "PUT /products/$ID válido → 200" -X PUT -H "$J" -d "{\"token\":\"$A\",\"upcCode\":\"000000000124\",\"upcDescription\":\"Editado\",\"categoryCode\":\"LAC\",\"subCategoryCode\":\"LAC-YOG\"}" "$B/products/$ID"
 req 'PUT /products/999999 → 404' -X PUT -H "$J" -d "{\"token\":\"$A\",\"upcCode\":\"000000000125\",\"categoryCode\":\"LAC\",\"subCategoryCode\":\"LAC-YOG\"}" "$B/products/999999"
-req "GET /products/$ID/delete → 405 (DT-09)" -H "Authorization: Bearer $A" "$B/products/$ID/delete"
+req "PATCH /products/$ID solo descripción → 200 (resto intacto)" -X PATCH -H "$J" -d "{\"token\":\"$A\",\"upcDescription\":\"Solo descripción\"}" "$B/products/$ID"
+req "PATCH /products/$ID upcCode vacío → 400" -X PATCH -H "$J" -d "{\"token\":\"$A\",\"upcCode\":\"\"}" "$B/products/$ID"
+req "PATCH /products/$ID sin campos → 400" -X PATCH -H "$J" -d "{\"token\":\"$A\"}" "$B/products/$ID"
+req "PATCH /products/$ID manager → 403" -X PATCH -H "$J" -d "{\"token\":\"$M\",\"upcDescription\":\"x\"}" "$B/products/$ID"
+req "GET /products/$ID/delete sin token → 401" "$B/products/$ID/delete"
+req "GET /products/$ID/delete manager → 403" -H "Authorization: Bearer $M" "$B/products/$ID/delete"
 req "DELETE /products/$ID manager → 403" -X DELETE -H "$J" -d "{\"token\":\"$M\"}" "$B/products/$ID"
 req "DELETE /products/$ID admin (token en body) → 204" -X DELETE -H "$J" -d "{\"token\":\"$A\"}" "$B/products/$ID"
+printf '\n### Alias de compatibilidad: crear otro producto y eliminarlo con GET /products/:id/delete\n'
+ALIAS=$(curl -s -X POST -H "$J" -d "{\"token\":\"$A\",\"upcCode\":\"000000000777\",\"categoryCode\":\"SNK\",\"subCategoryCode\":\"SNK-PAP\"}" "$B/products" | node -pe 'JSON.parse(require("fs").readFileSync(0)).id')
+req "GET /products/$ALIAS/delete admin (Bearer) → 204 + Cache-Control no-store" -D - -H "Authorization: Bearer $A" "$B/products/$ALIAS/delete"
+req "GET /products/$ALIAS/delete otra vez → 404" -H "Authorization: Bearer $A" "$B/products/$ALIAS/delete"
 req "GET /products/$ID después de eliminar → 404" -H "Authorization: Bearer $A" "$B/products/$ID"
 req "DELETE /products/$ID otra vez → 404" -X DELETE -H "Authorization: Bearer $A" "$B/products/$ID"
-req 'CORS: preflight desde el Front (origen permitido)' -X OPTIONS -H 'Origin: http://localhost:3001' -H 'Access-Control-Request-Method: POST' -D - -o /dev/null "$B/products"
-req 'CORS: origen no permitido (sin Access-Control-Allow-Origin)' -X OPTIONS -H 'Origin: http://evil.example' -H 'Access-Control-Request-Method: POST' -D - -o /dev/null "$B/products"
+req 'CORS (CORS_ORIGIN=*): preflight desde http://localhost:3001' -X OPTIONS -H 'Origin: http://localhost:3001' -H 'Access-Control-Request-Method: POST' -D - -o /dev/null "$B/products"
+req 'CORS (CORS_ORIGIN=*): preflight desde http://127.0.0.1:3001' -X OPTIONS -H 'Origin: http://127.0.0.1:3001' -H 'Access-Control-Request-Method: DELETE' -D - -o /dev/null "$B/products"
+
+printf '\n## Contrato literal del PDF: X-Jwt-Secret (desviación deliberada DT-12, se documenta el resultado)\n'
+S=secreto-elegido-por-el-cliente
+TS=$(curl -s -H "X-Jwt-Secret: $S" "$B/auth/login?username=admin@prueba.local&password=Admin123!" | node -pe 'JSON.parse(require("fs").readFileSync(0)).accessToken')
+printf '\n### Login con X-Jwt-Secret: ¿el token valida con el secreto enviado por el cliente?\n'
+(cd "$(dirname "$0")/../../backend" && node -e 'const {JwtService}=require("@nestjs/jwt");try{new JwtService({secret:process.argv[1]}).verify(process.argv[2],{algorithms:["HS256"]});console.log("SÍ (comportamiento literal)")}catch(e){console.log("NO: el token se firma con el secreto del servidor (DT-12)")}' "$S" "$TS")
+CLIENT=$(cd "$(dirname "$0")/../../backend" && node -e 'const {JwtService}=require("@nestjs/jwt");console.log(new JwtService({secret:process.argv[1]}).sign({sub:1,username:"admin@prueba.local",role:"admin"},{algorithm:"HS256"}))' "$S")
+req 'Token firmado por el cliente con su X-Jwt-Secret → 401 (la API no confía en secretos del cliente)' -H "X-Jwt-Secret: $S" -H "Authorization: Bearer $CLIENT" "$B/products"
