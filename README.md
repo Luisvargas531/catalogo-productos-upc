@@ -39,7 +39,7 @@ npm ci
 npm run db:setup        # = npm run migration:run && npm run load
 npm run start:dev
 
-# 4. Front (en otra terminal): dependencias y arranque en :3001
+# 4. Front (en otra terminal, desde la raíz del repositorio): dependencias y arranque en :3001
 cd frontend
 npm ci
 npm run dev
@@ -77,7 +77,9 @@ export DATABASE_URL=postgresql://prueba:prueba123@localhost:5433/productos_upc
 ### Ejecución compilada (opcional)
 
 ```bash
-cd backend  && npm run build && npm run start:prod
+# terminal 1 (desde la raíz del repositorio)
+cd backend && npm run build && npm run start:prod
+# terminal 2 (desde la raíz del repositorio)
 cd frontend && npm run build && npm start
 ```
 
@@ -113,9 +115,9 @@ Invoke-RestMethod "http://localhost:3000/auth/login?username=admin@prueba.local&
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT` | `.env` | `productos_upc`, `prueba`, `prueba123`, `5432` | docker compose |
 | `DATABASE_URL` | `.env` | `postgresql://prueba:prueba123@localhost:5432/productos_upc` | API, migraciones y carga |
 | `JWT_SECRET` | `.env` | `cambia-este-secreto` | Firma HS256. **Solo servidor**; en un entorno real debe sobrescribirse |
-| `JWT_EXPIRES_IN` | `.env` | `1h` | Expiración del token |
+| `JWT_EXPIRES_IN` | `.env` | `12h` | Expiración del token (en producción, una política más corta) |
 | `PORT` | `.env` | `3000` | Puerto de la API |
-| `CORS_ORIGIN` | `.env` | `http://localhost:3001` | Origen permitido (`*` = cualquiera) |
+| `CORS_ORIGIN` | `.env` | `*` | Cualquier origen (como pide el PDF; sin credenciales). Para restringir: lista separada por comas |
 | `CSV_PATH` | `.env` | `../data/productos.csv` | Archivo de la carga (relativo a `backend/`) |
 | `NEXT_PUBLIC_API_URL` | `frontend/.env.local` | `http://localhost:3000` | URL de la API para el Front |
 
@@ -133,9 +135,10 @@ URL base: `http://localhost:3000`. Todas las respuestas son JSON y las fechas us
 | GET | `/products` | Bearer | admin, manager | 200 · 401 |
 | GET | `/products/:id` | Bearer | admin, manager | 200 · 400 · 401 · 404 |
 | POST | `/products` | `token` en body (o Bearer) | admin | 201 · 400 · 401 · 403 · 409 |
-| PUT | `/products/:id` | `token` en body (o Bearer) | admin | 200 · 400 · 401 · 403 · 404 · 409 |
+| PUT | `/products/:id` | `token` en body (o Bearer) | admin | 200 · 400 · 401 · 403 · 404 · 409 (reemplazo total: obligatorios requeridos) |
+| PATCH | `/products/:id` | `token` en body (o Bearer) | admin | 200 · 400 · 401 · 403 · 404 · 409 (parcial: los campos omitidos no cambian) |
 | DELETE | `/products/:id` | `token` en body (o Bearer) | admin | 204 · 401 · 403 · 404 |
-| GET | `/products/:id/delete` | — | — | **405**: use `DELETE` (ver decisiones) |
+| GET | `/products/:id/delete` | Bearer | admin | 204 · 400 · 401 · 403 · 404. **Alias de compatibilidad con el PDF** (sin caché); el Front usa `DELETE` |
 | GET | `/categories` | Bearer | admin, manager | 200 · 401 |
 | GET | `/categories/:categoryCode/subcategories` | Bearer | admin, manager | 200 · 401 · 404 |
 | GET | `/health` | No | — | 200 `{status, api, database}` · 503 |
@@ -167,11 +170,11 @@ Ejemplos de todos los casos (401, 403, 404, 409, …): [ia/evidencias/03-pruebas
 
 | Qué | Comando | Requiere | Resultado verificado |
 |---|---|---|---|
-| Unitarias API (HU-E1) | `cd backend && npm test` | — | 46/46 |
+| Unitarias API (HU-E1) | `cd backend && npm test` | — | 53/53 |
 | Cobertura | `cd backend && npm run test:cov` | — | ~41 % de líneas (solo unitarias) |
-| Integración API + BD | `cd backend && npm run test:e2e` | BD migrada | 12/12 |
-| Navegador (Playwright) | `cd frontend && npm run test:e2e` | API, Front y BD en ejecución; Microsoft Edge instalado (`PW_CHANNEL=chrome` para Chrome) | 7/7 |
-| Pruebas HTTP con curl | `bash ia/evidencias/api-smoke.sh` | API en ejecución, bash | 44 escenarios |
+| Integración API + BD | `cd backend && npm run test:e2e` | BD migrada | 19/19 |
+| Navegador (Playwright) | `cd frontend && npm run test:e2e` | API, Front y BD en ejecución; Microsoft Edge instalado (`PW_CHANNEL=chrome` para Chrome) | 8/8 |
+| Pruebas HTTP con curl | `bash ia/evidencias/api-smoke.sh` | API en ejecución, bash | 54 escenarios |
 | Compilación | `npm run build` (en `backend/` y en `frontend/`) | — | OK |
 | Lint | `npm run lint` (en `backend/` y en `frontend/`) | — | Sin errores |
 
@@ -272,31 +275,32 @@ Para ver las filas no cargadas: `SELECT line_number, status, reason FROM product
 
 **UpcCode numérico.** Se guarda como `bigint` (como pide el PDF), pero la API lo recibe y lo devuelve como texto de 12 dígitos, así que el cero inicial (`010433218194`) no se pierde.
 
-**Desviaciones de seguridad respecto al PDF.** El candidato decidió conservar el contrato de la API, pero no las prácticas que solo agregan riesgo:
+**Desviaciones de seguridad respecto al PDF.** El candidato decidió conservar el contrato de la API, pero no las prácticas que solo agregan riesgo. Tras la auditoría previa a la publicación (`ia/planes/07` y `08`) se restituyeron el alias GET, PATCH y CORS abierto, y se ratificaron las demás desviaciones:
 
 | El PDF pide | Implementado | Por qué |
 |---|---|---|
 | Contraseña legible desde la BD | Hash bcrypt; soporte la restablece con `npm run load` | Una fuga expondría todas las contraseñas |
 | El Front envía `JWT_SECRET` (`X-Jwt-Secret`) y la API firma con él | El secreto vive solo en el servidor; el header se ignora | Con el secreto en el navegador, cualquiera puede fabricar un token de admin |
-| Token sin expiración | `JWT_EXPIRES_IN=1h` (valor del `.env.example` entregado) | Un token robado no debe valer para siempre |
+| Token sin expiración | `JWT_EXPIRES_IN=12h` (configurable) | Un token robado no debe valer para siempre; 12 h evita cortes durante la evaluación |
 | 401 que indica si el usuario existe | Mensaje único: "Usuario o contraseña incorrectos" | Evita la enumeración de usuarios |
 | 500 con el detalle técnico completo | 500 con `errorId`; el detalle va al log del servidor | No expone SQL ni rutas internas |
 | El Front define DateAdded, AddedBy… | Los envía, pero la API los fija desde el token | La auditoría no debe ser falsificable |
-| Eliminar con `GET /products/:id/delete` | `DELETE /products/:id`; la ruta GET responde 405 | GET debe ser seguro (prefetch, rastreadores) y no tiene body para el token |
-| CORS para cualquier origen | Configurable con `CORS_ORIGIN` (`*` lo permite) | Mínimo privilegio |
+| Eliminar con `GET /products/:id/delete` | **Implementado como alias** (Bearer + rol admin, `Cache-Control: no-store`) que reutiliza el mismo servicio; el Front usa `DELETE` | Un GET con efectos secundarios no es la práctica REST recomendada; se mantiene solo por compatibilidad con el contrato |
+| CORS para cualquier origen | **Cumplido**: `CORS_ORIGIN=*` (restringible por configuración) | Sin cookies ni credenciales, el wildcard no expone sesiones |
 
 **Se conservaron** por ser parte del contrato: login por GET con credenciales en la URL, token en `localStorage`, token en el body para mutaciones y `.env` versionado. Los riesgos y mitigaciones de cada uno están documentados (DT-14 a DT-17).
 
 **Otros supuestos:**
 - La carga es un comando (`npm run load`), no un endpoint, para que nadie pueda dispararla sin autenticación.
 - Si se ejecuta la carga de nuevo, se restauran los productos del CSV que se hayan eliminado, pero no se sobrescriben los que se editaron.
+- Las filas rechazadas o duplicadas no tienen pantalla ni endpoint: el PDF exige no perderlas y mostrar un resumen, no consultarlas (DT-24). Se ven en la salida de `npm run load` o con SQL.
 - Los nombres de categoría y subcategoría no vienen en el CSV, así que se muestra su código.
 
 ## Limitaciones conocidas
 
 - No se valida el dígito verificador de UPC-A (el PDF no lo exige).
 - Paginación solo en el cliente: el PDF pide listar todos los productos (~110).
-- `npm audit` reporta vulnerabilidades en dependencias de compilación (`postcss` dentro de Next 15 y `glob` dentro de TypeORM); su corrección exige versiones mayores. Análisis en [ia/evidencias/06-seguridad.md](ia/evidencias/06-seguridad.md).
+- `npm audit`: frontend 0 y backend de producción 0 (corregidos con `overrides` compatibles). Quedan 19 avisos moderados **solo de desarrollo** (Jest y Nest CLI), que exigen versiones mayores. Análisis en [ia/evidencias/06-seguridad.md](ia/evidencias/06-seguridad.md).
 - La API y el Front no se ejecutan en contenedores, y `/health` no se usa como healthcheck del compose: el compose entregado se conservó intacto.
 
 ## Uso de inteligencia artificial
