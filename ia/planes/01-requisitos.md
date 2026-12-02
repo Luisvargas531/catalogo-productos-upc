@@ -66,7 +66,7 @@ Estados:
 | 42 | Subcategoría pertenece a la categoría (§6) | Oblig. | CL | e2e 400 + FK compuesta |
 | 43 | Carga sin duplicar (§6) | Oblig. | CL | = 5 |
 | 44 | Stack NestJS + Next.js + PostgreSQL con el compose entregado (§3) | Oblig. | CL | SHA-256 idéntico |
-| 45 | Repositorio público sin invitación (§10) | Public. | PE | Falta la URL |
+| 45 | Repositorio público sin invitación (§10) | Public. | CL | https://github.com/Luisvargas531/catalogo-productos-upc. Verificado sin sesión (HTTP 200, API: `private: false`), 48/48 commits, `main` local = remoto. Publicado el 2026-12-01 a las 21:04 CST |
 | 46 | Historial incremental con mensajes claros (§10) | Public. | CL | Conventional Commits, uno por unidad lógica |
 | 47 | Carpeta `ia/` (§10) | Public. | CL | Prompts 00–03, planes 01–08, conversación, evidencias |
 | 48 | README completo + `.env` incluido (§10) | Public. | CL | Comandos verificados |
@@ -76,15 +76,15 @@ Estados:
 
 ### Resultados (denominadores explícitos)
 
-Totales: CL 40 · CA 4 · CP 3 · IN 2 · NA 1 · PE 1.
+Totales (actualizados tras la publicación verificada, 21:04 CST): CL 41 · CA 4 · CP 3 · IN 2 · NA 1 · PE 0. Al pasar el requisito 45 de PE a CL, el denominador general sube de 49 a 50.
 
 | Medida | Denominador | Cálculo | Resultado |
 |---|---|---|---|
-| 1. Cumplimiento contractual **literal** | 49 requisitos verificables (51 − 1 NA − 1 PE) | CL / 49 = 40/49 | **81,6 %** |
-| 2. Cumplimiento del **objetivo funcional** | 49 | (CL + CA) / 49 = 44/49 | **89,8 %** |
+| 1. Cumplimiento contractual **literal** | 50 requisitos verificables (51 − 1 NA) | CL / 50 = 41/50 | **82,0 %** (antes de publicar: 40/49 = 81,6 %) |
+| 2. Cumplimiento del **objetivo funcional** | 50 | (CL + CA) / 50 = 45/50 | **90,0 %** (antes de publicar: 89,8 %) |
 | 3. Requisitos **obligatorios** (filas 1–44 sin la NA) | 43 | literal: 35/43 · funcional: 39/43 | **81,4 %** literal · **90,7 %** funcional |
 | 4. Requisitos **adicionales** (HU-E1 a HU-E3) | 3 | CL 2/3; CP cuenta 0 | **66,7 %** (83,3 % si el parcial cuenta ½) |
-| 5. Requisitos de **publicación** (45–48) | 4 | CL 3/4; el repositorio público está PE | **75 %** hasta el push (100 % de los verificables) |
+| 5. Requisitos de **publicación** (45–48) | 4 | CL 4/4 | **100 %** (repositorio público verificado). El envío del correo de entrega corresponde al candidato y no se contabiliza |
 
 Reglas aplicadas:
 - Un requisito con cualquier desviación **no** cuenta como literal.

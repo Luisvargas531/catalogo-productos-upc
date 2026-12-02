@@ -122,3 +122,21 @@ git update-ref -d refs/original/refs/heads/main && git reflog expire --expire=no
 3. **Extra parcial:** HU-E2 sin healthcheck en el compose.
 4. **Riesgo residual:** 19 avisos moderados de dependencias de desarrollo.
 5. **Publicación pendiente:** RE-001 (repositorio público).
+
+## 8. Publicación (verificada)
+
+| Verificación (anónima, sin credenciales) | Resultado |
+|---|---|
+| URL | https://github.com/Luisvargas531/catalogo-productos-upc |
+| Estado previo del remoto | Público (`private: false`), `size: 0`, sin referencias (vacío) |
+| Push | `git push -u origin main`, sin force-push. Fin: **2026-12-01 21:04:15 CST** |
+| `main` local frente a remoto | Ambos `c126f86` en el momento del push |
+| Página pública | HTTP 200 sin sesión |
+| Commits públicos | 48/48; último `c126f86` (20:42:42 CST) |
+| Ramas o tags remotos | Solo `refs/heads/main` (el respaldo del saneamiento no se publicó; está fuera del repositorio) |
+| Archivos publicados | 122 = archivos versionados; 0 de `node_modules`, `dist` o `.next` |
+| Archivos clave (raw) | README, compose, CSV, `.env`, migración, carga, controlador, cliente del Front y carpeta `ia/`: todos HTTP 200 |
+| `docker-compose.yml` publicado | SHA-256 idéntico al original |
+| Secretos y datos personales en el historial publicado | 0 y 0 (escaneo previo al push sobre el mismo historial) |
+
+Este documento se actualizó **después** de verificar la publicación, en un commit adicional enviado con un push normal. **Pendiente del candidato:** enviar el correo de entrega con la URL (no lo realiza el agente).

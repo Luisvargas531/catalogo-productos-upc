@@ -63,4 +63,5 @@ Horas en CST (America/El_Salvador, UTC‑6). Las horas de `git log` aparecen en 
 | 30 | Regresión completa tras `npm ci` | VALIDADO | 20:03 | 20:12 | `17cded8`, `09-regresion-auditoria.md` |
 | 31 | Documentación: decisiones, README, matriz v2, plan de pruebas, guía y RC | VALIDADO | 20:12 | 20:22 | `d26c403` … `08-validacion-release-candidate.md` |
 | 32 | Saneamiento del historial (prompt 04) | VALIDADO | 20:32 | 20:42 | 47/47 commits equivalentes; 0 datos personales; 0 secretos |
-| 33 | Push y verificación del repositorio público | BLOQUEADO | | | El prompt 04 llegó con la URL sin completar (`[PEGAR AQUÍ LA URL DEL REPOSITORIO]`) |
+| 33 | Push y verificación del repositorio público | VALIDADO | 21:03 | 21:06 | URL recibida a las ~21:02 (el prompt 04 la traía sin completar). Push 21:04:15 CST; verificación anónima: 48/48 commits, `main` = remoto |
+| 34 | Envío del correo de entrega | PENDIENTE (candidato) | | | Lo realiza el candidato |
