@@ -19,7 +19,7 @@
 | A-07 | MEDIO | Las pruebas codificaban las desviaciones | **CORREGIDO** | Pruebas del contrato: PATCH, alias, CORS por origen, TTL y X-Jwt-Secret literal. TP-38 marcado como superado, no eliminado | `17cded8` |
 | A-08 | MEDIO | La matriz sobrestimaba el cumplimiento | **CORREGIDO** | Matriz v2 con estados CL/CA/CP/IN y denominadores explícitos | `c809fbe` |
 | A-09 | MEDIO | CORS atribuido al candidato | **CORREGIDO** | DT-11 y `ia/README.md` corregidos y explicados | `d26c403` |
-| A-10 | MEDIO | Datos personales en `ia/` y en el historial | **PARCIAL** | Archivos actuales anonimizados (`dd03bbb`). Historial: procedimiento probado, **pendiente de autorización** (§6) | `dd03bbb` |
+| A-10 | MEDIO | Datos personales en `ia/` y en el historial | **CORREGIDO** (historial saneado con autorización, §6) | Archivos actuales anonimizados (`dd03bbb`). Historial: procedimiento probado, **pendiente de autorización** (§6) | `dd03bbb` |
 | A-11 | BAJO | HU-E2 sin healthcheck en el compose | **PENDIENTE (aceptado)** | Requiere contenerizar la API; no se hace cerca del plazo | — |
 | A-12 | BAJO | Análisis de `npm audit` inexacto | **CORREGIDO** | Overrides compatibles: frontend 0 y backend de producción 0; dev 19 moderadas documentadas | `6628113` |
 | A-13 | BAJO | Detalles del README | **CORREGIDO (a, b)** · pendiente (c, d, e) | Terminales aclaradas. Sin `engines`/`.nvmrc`; variante PowerShell del puerto 5433 no ejecutada literalmente | `5a224da` |
@@ -89,7 +89,13 @@ Fuente: matriz v2 en `01-requisitos.md`.
 - **Archivos actuales:** sin datos personales. Verificado con `git grep` de: usuario de Windows, rutas absolutas, la identidad Git global del tercero, el correo personal y los nombres de otros proyectos.
 - **Historial:** 7 commits (`f1fd8e3`, `17c71b8`, `a462d1b`, `dd8edd3`, `c1f1ee2`, `7282ae7`, `a5cabb0`) contienen esos datos en archivos de `ia/`. Ningún mensaje de commit los contiene. El campo de email de autor de todos los commits es el correo del propio candidato.
 
-**Procedimiento mínimo de saneamiento (NO ejecutado; requiere autorización específica):**
+**Actualización (20:42 CST): saneamiento EJECUTADO** con la autorización expresa del prompt `04`.
+- Respaldo: bundle de Git fuera del repositorio.
+- Resultado: 47 commits; autor, email, fechas de autoría y de commit, y mensajes completos idénticos (comparación campo por campo y hash de los mensajes); árbol final idéntico (`172db52…`); 0 diferencias en archivos fuera de `ia/` y del README en todos los commits; 10 documentos de `ia/` saneados.
+- Limpieza: `refs/original`, reflog y `gc` → 0 objetos inalcanzables. Referencias: solo `refs/heads/main`.
+- Escaneo del historial completo: 0 datos personales en el contenido, 0 secretos. El correo del candidato solo permanece como email de autor (identidad legítima).
+
+**Procedimiento usado:**
 ```bash
 # Antes del primer push. Conserva el orden, los autores, las fechas y los mensajes; cambia los hashes.
 git branch respaldo-antes-de-sanear

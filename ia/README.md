@@ -17,6 +17,18 @@ Para leer este documento conviene distinguir tres orígenes:
 
 No se usaron otras herramientas de IA (Copilot, ChatGPT, Cursor, etc.).
 
+## Historial de Git saneado antes de la primera publicación
+
+Antes del primer push, y con **autorización expresa del candidato** ([prompts/04](prompts/04-prompt-autorizacion-publicacion.md)), se reescribió el historial local **solo para eliminar datos personales** y referencias ajenas al proyecto: el usuario de Windows en rutas locales, la identidad Git global de un tercero, el correo personal dentro de los documentos y los nombres de otros proyectos. Se hizo así:
+- Respaldo previo en un bundle de Git **fuera** del repositorio (no se publica).
+- `git filter-branch --tree-filter`, aplicado solo a los archivos de texto de `ia/` y al README.
+- **Se conservaron** los 47 commits, su orden, autor, fechas de autoría y de commit, y sus mensajes (verificado campo por campo contra el registro previo).
+- Ningún archivo funcional cambió en ningún commit; el árbol final quedó idéntico (`172db52…`).
+- Solo cambiaron 10 documentos de `ia/`. Los identificadores SHA cambiaron como consecuencia.
+- Se eliminaron las referencias de respaldo y los objetos antiguos (`refs/original`, reflog, `gc`). El historial resultante tiene 0 coincidencias de datos personales y 0 secretos.
+
+La cronología y las unidades incrementales de trabajo son las reales. Evidencia en `planes/08-validacion-release-candidate.md` §6.
+
 ## Contenido de esta carpeta
 
 | Ruta | Contenido |
@@ -31,6 +43,7 @@ No se usaron otras herramientas de IA (Copilot, ChatGPT, Cursor, etc.).
 | [planes/04-decisiones-tecnicas.md](planes/04-decisiones-tecnicas.md) | 20 decisiones (DT-01 a DT-20) con alternativas y quién las tomó |
 | [planes/05-plan-pruebas.md](planes/05-plan-pruebas.md) | 66 casos de prueba trazados a requisitos, con resultado |
 | [planes/06-guia-defensa-tecnica.md](planes/06-guia-defensa-tecnica.md) | Guía para la defensa, con preguntas probables y respuestas sustentadas en el código |
+| [prompts/04-prompt-autorizacion-publicacion.md](prompts/04-prompt-autorizacion-publicacion.md) | Autorización final: saneamiento del historial, decisiones ratificadas y congelamiento funcional (literal, anonimizado) |
 | [planes/07-auditoria-final.md](planes/07-auditoria-final.md) | Auditoría previa a la publicación: 18 hallazgos y cumplimiento literal recalculado (se conserva sin cambios de contenido, solo anonimizada) |
 | [planes/08-validacion-release-candidate.md](planes/08-validacion-release-candidate.md) | Segunda validación: qué se corrigió, qué queda pendiente y decisión final de publicación |
 | [conversaciones/01-sesion-claude-code.md](conversaciones/01-sesion-claude-code.md) | Exportación literal de los mensajes visibles de la sesión (sin el razonamiento interno del modelo) |
@@ -73,6 +86,7 @@ No se usaron otras herramientas de IA (Copilot, ChatGPT, Cursor, etc.).
 | 01‑dic 19:55 | Claude Code | Dependencias (A-12) | Overrides `postcss ^8.5.34` (front) y `typeorm → glob ^15` (back) | **Aceptado**; se **descartó** `npm audit fix --force` | Corrige producción sin cambios mayores directos | `npm audit`: front 0, back prod 0 | Agente (autorizado) |
 | 01‑dic 20:00 | Claude Code | Endpoint para consultar filas rechazadas (A-04) | No agregarlo | **Descartado** | El PDF exige no perder registros y un resumen, no su consulta (DT-24) | `product_import_rows` 120/120 | Agente (criterio del prompt 03) |
 | 01‑dic 20:02 | Claude Code | Datos personales en `ia/` (A-10) | Marcadores de anonimización; saneamiento del historial ensayado en un clon desechable | Archivos actuales **anonimizados**; reescritura del historial **pendiente de autorización** | Privacidad sin reescribir historia sin permiso | `08` §6 | Candidato (autoriza) / Agente (ejecuta) |
+| 01‑dic 20:32 | Claude Code | Saneamiento del historial (prompt 04) | `filter-branch` sobre los documentos de `ia/`, con respaldo externo | **Ejecutado** con autorización expresa | Privacidad antes de la primera publicación | 47/47 commits con metadatos idénticos; 0 diferencias de código; 0 datos personales | Candidato (autoriza) / Agente (ejecuta) |
 | 01‑dic 20:10 | Claude Code | Playwright 1.ª ejecución 7/8 | Repetir sin cambios | 2.ª ejecución 8/8; ambas registradas | La falla fue `ERR_NETWORK_IO_SUSPENDED` del sistema operativo, no de la app | `09-regresion-auditoria.md` | Agente |
 
 ## Lo que se aceptó, modificó y descartó, y por qué
