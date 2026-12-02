@@ -2,7 +2,7 @@
 
 ## Resumen
 
-La solución se construyó con **un agente de IA (Claude Code)** que trabajó a partir de un prompt maestro escrito por el candidato. El agente analizó el enunciado y planificó; luego implementó, probó y documentó, con commits incrementales. El candidato intervino en **cuatro decisiones** que el agente le consultó explícitamente: el tratamiento de los requisitos inseguros, la estrategia de carga del CSV, el repositorio y la ubicación del proyecto.
+La solución se construyó con **un agente de IA (Claude Code)** que trabajó a partir de un prompt maestro escrito por el candidato. El agente analizó el enunciado y planificó; luego implementó, probó y documentó, con commits incrementales. El candidato intervino en **cuatro decisiones** al inicio que el agente le consultó explícitamente: el tratamiento de los requisitos inseguros, la estrategia de carga del CSV, el repositorio y la ubicación del proyecto. Al final, pidió una **auditoría independiente** y **autorizó expresamente** un conjunto de correcciones (prompts `02` y `03`).
 
 Para leer este documento conviene distinguir tres orígenes:
 - **Candidato:** decisiones tomadas o aprobadas por el candidato. Quedan registradas literalmente en [prompts/01-decisiones-del-candidato.md](prompts/01-decisiones-del-candidato.md).
@@ -23,12 +23,16 @@ No se usaron otras herramientas de IA (Copilot, ChatGPT, Cursor, etc.).
 |---|---|
 | [prompts/00-prompt-maestro.md](prompts/00-prompt-maestro.md) | Prompt maestro del candidato, **texto literal** exportado del registro de la sesión |
 | [prompts/01-decisiones-del-candidato.md](prompts/01-decisiones-del-candidato.md) | Las 4 preguntas del agente, las opciones ofrecidas y las respuestas del candidato |
+| [prompts/02-prompt-auditoria-final.md](prompts/02-prompt-auditoria-final.md) | Prompt del candidato que pide una auditoría previa a la publicación (literal, anonimizado) |
+| [prompts/03-prompt-autorizacion-correcciones.md](prompts/03-prompt-autorizacion-correcciones.md) | Correcciones que el candidato **autorizó expresamente** tras la auditoría (literal, anonimizado) |
 | [planes/01-requisitos.md](planes/01-requisitos.md) | Matriz de trazabilidad: 64 requisitos con estado y evidencia |
 | [planes/02-plan-implementacion.md](planes/02-plan-implementacion.md) | Plan inicial: arquitectura, endpoints, modelo, riesgos y tiempos |
 | [planes/03-seguimiento.md](planes/03-seguimiento.md) | Avance real con horas, cambios al plan y registro de riesgos |
 | [planes/04-decisiones-tecnicas.md](planes/04-decisiones-tecnicas.md) | 20 decisiones (DT-01 a DT-20) con alternativas y quién las tomó |
 | [planes/05-plan-pruebas.md](planes/05-plan-pruebas.md) | 66 casos de prueba trazados a requisitos, con resultado |
 | [planes/06-guia-defensa-tecnica.md](planes/06-guia-defensa-tecnica.md) | Guía para la defensa, con preguntas probables y respuestas sustentadas en el código |
+| [planes/07-auditoria-final.md](planes/07-auditoria-final.md) | Auditoría previa a la publicación: 18 hallazgos y cumplimiento literal recalculado (se conserva sin cambios de contenido, solo anonimizada) |
+| [planes/08-validacion-release-candidate.md](planes/08-validacion-release-candidate.md) | Segunda validación: qué se corrigió, qué queda pendiente y decisión final de publicación |
 | [conversaciones/01-sesion-claude-code.md](conversaciones/01-sesion-claude-code.md) | Exportación literal de los mensajes visibles de la sesión (sin el razonamiento interno del modelo) |
 | [evidencias/](evidencias/) | Salidas reales de migraciones, carga, curl, Jest, Playwright, seguridad, validación desde cero y capturas |
 
@@ -59,11 +63,22 @@ No se usaron otras herramientas de IA (Copilot, ChatGPT, Cursor, etc.).
 | 01‑dic 17:05 | Claude Code | Documentación propia | El README decía "45 escenarios" HTTP | **Modificado** a 44 | La validación desde cero mostró la cifra real | `07-validacion-desde-cero.md` | Agente |
 | 01‑dic 17:10 | Claude Code | Plan de pruebas | TP-43 (health con BD caída) y TP-60 (500 sin detalle) quedaron NO EJECUTADOS | **Modificado**: se agregaron pruebas unitarias | Evitar declarar cubierto lo que no se probó | 46/46 | Agente |
 | 01‑dic 19:15 | Claude Code | Documentos de seguimiento | Horas estimadas de la planificación que no coincidían con los commits; afirmación de "más de 30 commits" | **Modificado** con las horas reales y el conteo real | Honestidad de la trazabilidad | `git log` | Agente |
+| 01‑dic 19:25 | Claude Code | Auditoría final (prompt 02) | 18 hallazgos: 0 críticos, 4 altos, 6 medios, 8 bajos. Cumplimiento literal 75,5 % (la matriz previa sugería ~97 %) | **Aceptado** por el candidato como base de las correcciones | Medir contra el texto literal del PDF y no contra la propia implementación | `07-auditoria-final.md` | Agente (auditor) |
+| 01‑dic 19:25 | Claude Code | Atribución de CORS en DT-11 e `ia/README.md` | Se atribuía al candidato una restricción que el agente decidió solo | **Corregido** | La pregunta del 16:29 no mencionaba CORS | `01-decisiones-del-candidato.md` | Agente (autocorrección) |
+| 01‑dic 19:40 | Claude Code | CORS restringido (A-01) | `CORS_ORIGIN=*` sin credenciales | **Aceptado** (prompt 03) | El PDF lo pide; el Front fallaba desde 127.0.0.1 | `08-cors.md`, Playwright 8/8 | Candidato |
+| 01‑dic 19:40 | Claude Code | `GET /products/:id/delete` respondía 405 (A-02) | Alias autenticado (Bearer + admin, no-store) que reutiliza `remove` | **Aceptado** (prompt 03); **revierte** la decisión DT-09 | Contrato §9; el riesgo original no aplica a un GET autenticado por header | e2e 19/19 | Candidato |
+| 01‑dic 19:40 | Claude Code | PATCH ausente (A-05) | `PartialType` + `applyChanges` compartido con PUT | **Aceptado** (prompt 03) | Contrato §9 `PUT / PATCH` | 7 unitarias + 4 e2e | Candidato |
+| 01‑dic 19:40 | Claude Code | Expiración de 1 h (A-06) | 12 h configurable | **Aceptado** (prompt 03) | Que la sesión no expire durante la evaluación | e2e TTL = 43200 s | Candidato |
+| 01‑dic 19:40 | Claude Code | Contrato `X-Jwt-Secret`, bcrypt, 401 genérico, 500 con errorId | Mantener | **Ratificado** (prompt 03) | Seguridad; no hay variante literal segura para X-Jwt-Secret | api-smoke: el token del cliente → 401 | Candidato |
+| 01‑dic 19:55 | Claude Code | Dependencias (A-12) | Overrides `postcss ^8.5.34` (front) y `typeorm → glob ^15` (back) | **Aceptado**; se **descartó** `npm audit fix --force` | Corrige producción sin cambios mayores directos | `npm audit`: front 0, back prod 0 | Agente (autorizado) |
+| 01‑dic 20:00 | Claude Code | Endpoint para consultar filas rechazadas (A-04) | No agregarlo | **Descartado** | El PDF exige no perder registros y un resumen, no su consulta (DT-24) | `product_import_rows` 120/120 | Agente (criterio del prompt 03) |
+| 01‑dic 20:02 | Claude Code | Datos personales en `ia/` (A-10) | Marcadores de anonimización; saneamiento del historial ensayado en un clon desechable | Archivos actuales **anonimizados**; reescritura del historial **pendiente de autorización** | Privacidad sin reescribir historia sin permiso | `08` §6 | Candidato (autoriza) / Agente (ejecuta) |
+| 01‑dic 20:10 | Claude Code | Playwright 1.ª ejecución 7/8 | Repetir sin cambios | 2.ª ejecución 8/8; ambas registradas | La falla fue `ERR_NETWORK_IO_SUSPENDED` del sistema operativo, no de la app | `09-regresion-auditoria.md` | Agente |
 
 ## Lo que se aceptó, modificó y descartó, y por qué
 
 **Requisitos del PDF que el agente propuso no cumplir literalmente** (el candidato aceptó el enfoque; el detalle está en DT-06 a DT-13):
-contraseñas legibles, secreto JWT enviado por el Front, token sin expiración, 401 que revela si el usuario existe, 500 con el detalle técnico, auditoría definida por el cliente, borrado con GET y CORS abierto por defecto.
+contraseñas legibles, secreto JWT enviado por el Front, token sin expiración, 401 que revela si el usuario existe, 500 con el detalle técnico, auditoría definida por el cliente y borrado con GET. **Corrección (auditoría A-09):** una versión anterior de este documento incluía aquí "CORS abierto por defecto", pero esa restricción fue una decisión autónoma del agente, no consultada. Tras la auditoría, el candidato autorizó **revertir** el borrado por GET (ahora alias autenticado) y CORS (ahora `*`), y **ratificó** bcrypt, el secreto solo en el servidor, el 401 genérico y el 500 con `errorId`; la expiración pasó a 12 h.
 
 **Requisitos conservados aunque el agente señaló sus riesgos** (DT-14 a DT-17): login por GET con credenciales en la URL, token en `localStorage`, token en el body de las mutaciones y `.env` versionado. Se conservaron porque forman parte del contrato evaluable y su riesgo es acotado en un entorno local.
 
@@ -71,7 +86,7 @@ contraseñas legibles, secreto JWT enviado por el Front, token sin expiración, 
 
 ## Limitaciones identificadas en el uso de IA
 
-- **Revisión humana limitada.** Durante la sesión, el candidato solo revisó las 4 decisiones consultadas. El resto del código y de las decisiones técnicas es del agente, y **el candidato debe revisarlo antes de la defensa**.
+- **Revisión humana.** Durante la construcción, el candidato revisó las 4 decisiones iniciales. Después revisó los resultados de la auditoría y autorizó expresamente las correcciones del prompt 03. El detalle del código y las demás decisiones técnicas son del agente; el candidato debe revisarlos antes de la defensa (guía `06`).
 - **Afirmaciones que hubo que corregir.** El agente reportó cifras que luego tuvo que corregir (45 → 44 escenarios; horas estimadas; número de commits). Toda cifra de esta carpeta se recalculó contra salidas reales.
 - **Versiones recientes.** El conocimiento del modelo sobre las versiones más nuevas de Nest y Next puede quedar desactualizado (ocurrió con el CLI de Nest 12). Por eso se usaron versiones estables conocidas.
 - **Razonamiento interno.** La exportación de la conversación no incluye el razonamiento interno del modelo, solo los mensajes visibles.

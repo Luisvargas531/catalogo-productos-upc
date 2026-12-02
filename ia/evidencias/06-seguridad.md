@@ -35,3 +35,21 @@ Fecha: 2026-12-01 ~17:15 CST. Solo se probó el entorno local de la prueba; no s
 | frontend | `postcss` empaquetado dentro de `next@15.5.29` | alta | Afecta el procesamiento de CSS en tiempo de compilación y solo procesa CSS propio del proyecto, nunca CSS de usuarios | Aceptado. La corrección exige `next@16` (cambio mayor). Se recomienda actualizar fuera del plazo de la prueba |
 
 No se ejecutó `npm audit fix --force` porque introduce versiones mayores sin evaluar su impacto.
+
+---
+
+## Actualización tras la auditoría final (~20:00 CST)
+
+**Corrección de una afirmación previa:** este documento decía que corregir `postcss` exigía Next 16. **Era incorrecto.** El `postcss@8.4.31` anidado en Next 15 se reemplaza por `postcss@8.5.34` (mismo major) mediante `overrides`. Se aplicó y se verificó con `npm ci`, build, lint y Playwright (DT-22).
+
+| Proyecto | Antes | Después | Verificación |
+|---|---|---|---|
+| frontend | 2 (1 alta, 1 moderada) | **0** (`npm audit`) | `npm ls postcss` → `8.5.34` en ambos consumidores |
+| backend (producción) | 3 moderadas (`typeorm → glob → minimatch`) | **0** (`npm audit --omit=dev`) | override `typeorm → glob ^15` (`minimatch@11.0.10`); `migration:show`, `load`, 53 unitarias y 19 e2e |
+| backend (desarrollo) | — | 19 moderadas | Cadena `jest → test-exclude → glob/minimatch` y `@nestjs/cli → glob`. Corren solo en la máquina del desarrollador, sobre patrones definidos en la configuración; no forman parte de `dist/`. Su corrección exige Jest/Nest CLI de un major superior. Riesgo residual: un patrón malicioso en la configuración del proyecto, que ya implica control del repositorio |
+
+**CORS (DT-11b):** ahora `CORS_ORIGIN=*`, con `credentials: false`. La API no usa cookies; el token viaja en `Authorization` o en el body, así que el wildcard no permite que otro sitio use la sesión del usuario: el atacante necesitaría el token, que no se envía automáticamente.
+
+**Alias GET delete (DT-09b):** exige Bearer y rol admin (401/403, probados) y la respuesta lleva `Cache-Control: no-store`. Todas las respuestas de la API llevan ahora `no-store`.
+
+**Historial de Git:** 0 secretos en `git log -p --all`. Los datos personales del historial se analizan en `ia/planes/08-validacion-release-candidate.md` §6.
