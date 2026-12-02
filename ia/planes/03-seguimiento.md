@@ -47,3 +47,19 @@ Horas en CST (America/El_Salvador, UTC‑6). Las horas de `git log` aparecen en 
 | Vulnerabilidades en dependencias | Analizadas; requieren versiones mayores | Aceptado (documentado) |
 | Repositorio remoto inaccesible | Pendiente de la URL del candidato | **Abierto** |
 | Pausa de sesión de ~2 h | Margen suficiente (terminó con ~2 h 45 min restantes) | Cerrado |
+
+## Fase de auditoría y correcciones (2026-12-01)
+
+| # | Actividad | Estado | Inicio | Fin | Evidencia / notas |
+|---|---|---|---|---|---|
+| 22 | Auditoría final independiente (prompt 02) | VALIDADO | 19:25 | 19:37 | `07-auditoria-final.md`: 0 críticos, 4 altos, 6 medios, 8 bajos; literal 75,5 % |
+| 23 | Autorización de correcciones (prompt 03) | VALIDADO | 19:40 | 19:40 | Decisiones del candidato |
+| 24 | CORS `*` sin credenciales | VALIDADO | 19:41 | 19:45 | `84a4029`, `08-cors.md` |
+| 25 | Alias `GET /products/:id/delete` | VALIDADO | 19:45 | 19:48 | `4aaf81f`; e2e |
+| 26 | PATCH parcial | VALIDADO | 19:45 | 19:48 | `b0047d9`; 7 unitarias + 4 e2e |
+| 27 | JWT de 12 h configurable | VALIDADO | 19:48 | 19:50 | `fde393b`; e2e TTL |
+| 28 | Dependencias (overrides) | VALIDADO | 19:50 | 19:59 | `6628113`; audit producción 0 |
+| 29 | Anonimización + ensayo de saneamiento del historial | VALIDADO (historial pendiente de autorización) | 19:59 | 20:03 | `dd03bbb`; `08` §6 |
+| 30 | Regresión completa tras `npm ci` | VALIDADO | 20:03 | 20:12 | `17cded8`, `09-regresion-auditoria.md` |
+| 31 | Documentación: decisiones, README, matriz v2, plan de pruebas, guía y RC | VALIDADO | 20:12 | 20:22 | `d26c403` … `08-validacion-release-candidate.md` |
+| 32 | Push y verificación del repositorio público | BLOQUEADO | | | Falta la URL del candidato y la decisión sobre el historial |
